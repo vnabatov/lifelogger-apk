@@ -1,0 +1,90 @@
+{
+  "name": "app-ui",
+  "version": "1.0.0",
+  "private": true,
+  "main": "public/electron.js",
+  "dependencies": {
+    "@emotion/react": "^11.10.5",
+    "@emotion/styled": "^11.10.5",
+    "@hookform/resolvers": "^2.9.10",
+    "@mui/icons-material": "^5.11.0",
+    "@mui/material": "^5.11.6",
+    "@reduxjs/toolkit": "^1.9.1",
+    "@testing-library/jest-dom": "^5.16.5",
+    "@testing-library/react": "^13.4.0",
+    "@testing-library/user-event": "^14.4.3",
+    "@types/jest": "^29.4.0",
+    "@types/js-cookie": "^3.0.2",
+    "@types/node": "^18.11.18",
+    "@types/react": "^18.0.27",
+    "@types/react-dom": "^18.0.10",
+    "async-mutex": "^0.4.0",
+    "date-fns": "^2.29.3",
+    "eslint-plugin-json": "^3.1.0",
+    "http-proxy-middleware": "^2.0.6",
+    "js-cookie": "^3.0.1",
+    "jsonresume-theme-even": "^0.18.1",
+    "jsonresume-theme-lowmess": "^0.0.11",
+    "jsonresume-theme-onepage": "^0.0.3",
+    "jsonresume-theme-spartan": "^0.3.0",
+    "lodash": "^4.17.21",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-hook-form": "^7.42.1",
+    "react-redux": "^8.0.5",
+    "react-router-dom": "^6.8.0",
+    "react-scripts": "^5.0.1",
+    "react-toastify": "^9.1.1",
+    "sass": "^1.57.1",
+    "web-vitals": "^3.1.1",
+    "yargs": "^17.6.2",
+    "zod": "^3.20.2"
+  },
+  "scripts": {
+    "start": "wait-on tcp:3001 && react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "resume": "resume export public/resume.html --theme spartan",
+    "eject": "react-scripts eject",
+    "dev": "concurrently -k \"cross-env BROWSER=none npm start\" \"npm:electron\"",
+    "npm:electron": "wait-on tcp:3000 && electron ."
+  },
+  "type": "module",
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "@babel/preset-env": "^7.20.2",
+    "@types/lodash": "^4.14.191",
+    "@typescript-eslint/eslint-plugin": "^5.51.0",
+    "concurrently": "^7.6.0",
+    "electron": "^23.1.0",
+    "electron-is-dev": "^2.0.0",
+    "eslint": "^8.34.0",
+    "eslint-config-standard-with-typescript": "^34.0.0",
+    "eslint-import-resolver-alias": "^1.1.2",
+    "eslint-import-resolver-typescript": "^3.5.3",
+    "eslint-plugin-import": "^2.27.5",
+    "eslint-plugin-n": "^15.6.1",
+    "eslint-plugin-no-null": "^1.0.2",
+    "eslint-plugin-promise": "^6.1.1",
+    "eslint-plugin-react": "^7.32.2",
+    "typescript": "^4.9.5",
+    "wait-on": "^7.0.1"
+  }
+}

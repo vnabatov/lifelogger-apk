@@ -1,0 +1,246 @@
+{
+    "$schema": "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
+    "basics": {
+      "name": "Victor Nabatov",
+      "label": "Tech Lead / Web Development",
+      "image": "",
+      "email": "victornabatov@gmail.com",
+      "phone": "+79168708352",
+      "website": "http://vnabatov.ru",
+      "url": "http://vnabatov.ru",
+      "summary": "I was born in Korolev, I started programming in 2005\nAs a student I've made a system for museum for Moscow Palace of Pioneers on Vorobyovy Gory \nI've worked with the Crosswordus project as UI developer, the web app allows to generate and to solve crosswords and scanwords.\nI've also worked at Binarystation as a developer, we've build binary option B2B platform from scratch and sold more than 7 systems to big forex companies.\nAfter that I've worked at Wiley, here together with collogues we have created Microconf - weekly conferences about technology which helps to engage everyone to share their knowledge and to learn new things about tech and non-tech topics, we also delivered high Quality Software for article Publishing and Learning.",
+      "location": {
+        "countryCode": "RU",
+        "address": "Moscow Region / Korolev"
+      },
+      "profiles": [
+        {
+          "network": "LinkedIn",
+          "username": "vicnbt",
+          "url": "https://www.linkedin.com/in/vicnbt/"
+        }
+      ]
+    },
+    "work": [
+      {
+        "company": "Sprinterra",
+        "name": "Sprinterra",
+        "position": "Tech Lead",
+        "startDate": "2023-03-31",
+        "highlights": []
+      },
+      {
+        "company": "Wiley",
+        "name": "Wiley",
+        "position": "Senior Manager",
+        "startDate": "2021-05-31",
+        "endDate": "2023-03-31",
+        "highlights": [],
+        "url": "https://www.linkedin.com/company/john-wiley-and-sons/",
+        "location": "Korolev, Moscow Region"
+      },
+      {
+        "company": "Wiley",
+        "name": "Wiley",
+        "position": "Tech Lead",
+        "startDate": "2018-06-30",
+        "endDate": "2021-05-31",
+        "highlights": [],
+        "url": "https://www.linkedin.com/company/john-wiley-and-sons/"
+      },
+      {
+        "company": "John Wiley and Sons",
+        "name": "John Wiley and Sons",
+        "position": "Web Developer",
+        "startDate": "2016-08-31",
+        "endDate": "2018-06-30",
+        "highlights": [],
+        "url": "https://www.linkedin.com/company/john-wiley-and-sons/",
+        "location": "Королёв"
+      },
+      {
+        "company": "Мастерснаб",
+        "name": "Мастерснаб",
+        "position": "Web Developer",
+        "startDate": "2015-07-31",
+        "endDate": "2016-08-31",
+        "highlights": [],
+        "summary": "System support for e-commerce and logistics of eezap.ru and mgs-plus.ru\nIT infrastructure setup - Centos server setup, software installation, redmine, git, memcached\nWriting web services to work with 1C 8.2 (SOAP, HTTP)\nРедизайн сайта\nПостановка задач",
+        "url": ""
+      },
+      {
+        "company": "Binaryware LLC",
+        "name": "Binaryware LLC",
+        "position": "Web Developer ",
+        "startDate": "2013-11-30",
+        "endDate": "2015-07-31",
+        "highlights": [],
+        "summary": "Development of the Binarystation platform (binary options)\nHelpdesk support site development, integration with Redmine\nDesign, task setting\nFrontend, trading widget development - Javascript (Backbone+React+Websocket),\nSupport and development of new features for CRM (C#)\nWriting programs for internal use, work monitor (C#), load\ntesters (C#), API tester (C#), Server for forwarding commands (Node.js)\nTesting\nPreparation of technical documentation",
+        "url": ""
+      },
+      {
+        "company": "Lionstone",
+        "name": "Lionstone",
+        "position": "Web Developer",
+        "startDate": "2013-08-31",
+        "endDate": "2015-05-31",
+        "highlights": [],
+        "summary": "Website development https://lisfx.com (PHP, Yii, JS, CSS, HTML, Jquery)\nSite with a list of bonuses for Forex trading (catalog of bonuses).\nVarious web applications for the internal needs of the company, including a site for providing technical support to users, demo systems, partner sites with a hierarchical control system, a log analyzer, a WS interface tester, a web application for monitoring tasks.\nDevelopment of the project \"binary options\", design and development, frontend and backend.",
+        "url": ""
+      },
+      {
+        "company": "crosswordus.com",
+        "name": "crosswordus.com",
+        "position": "Web Developer",
+        "startDate": "2012-12-31",
+        "endDate": "2013-12-31",
+        "highlights": [],
+        "summary": "Website development (PHP, Yii, JS, CSS, HTML, Jquery),\nfrontend and backend, work with crosswords and crosswords (JavaScript + html5 canvas),\nDevelopment of programs for generating crosswords and scandwords (Java + Scala + Play framework)\nDevelopment of auxiliary programs incl. web scraper spider to copy information from the site (with the permission of the site owner)",
+        "url": ""
+      }
+    ],
+    "volunteer": [],
+    "education": [
+      {
+        "institution": "Moscow State Technical University. N.E. Bauman (MSTU)",
+        "area": "Computing, applied programming, systems and networks",
+        "studyType": "Master",
+        "startDate": "2007-12-31",
+        "endDate": "2014-12-31",
+        "score": "5",
+        "courses": []
+      }
+    ],
+    "awards": [],
+    "certificates": [
+      {
+        "name": "Learning Spring with Spring Boot",
+        "issuer": "LinkedIn",
+        "startDate": "2022-04-30",
+        "url": "https://www.linkedin.com/learning/certificates/111cec8f2b8fe52a073e6970c6e6f4954d122d97b5ac5df6a0313719758e52f6?trk=backfilled_certificate"
+      },
+      {
+        "name": "Note-Taking for Business Professionals",
+        "issuer": "LinkedIn",
+        "startDate": "2022-03-31",
+        "url": "https://www.linkedin.com/learning/certificates/9c5729e361c932635bfcfa3633bccba61eaa7a598920ab50198b19fb6e44bcaa?trk=backfilled_certificate"
+      },
+      {
+        "name": "Certified SAFe® 5 Practitioner",
+        "issuer": "Scaled Agile, Inc.",
+        "startDate": "2020-11-30",
+        "url": "https://www.youracclaim.com/badges/56d42840-d758-4aa4-8eaa-d8a4e7f442d0?source=linked_in_profile"
+      },
+      {
+        "name": "Certified SAFe® 5 Agilist",
+        "issuer": "Scaled Agile, Inc.",
+        "startDate": "2020-09-30",
+        "url": "https://www.youracclaim.com/badges/4cd1c76c-565c-476c-9a3d-26808c7e296d?source=linked_in_profile"
+      }
+    ],
+    "publications": [],
+    "skills": [
+      {
+        "name": "PHP",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "JavaScript",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Java",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "React/Redux",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Python",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Shell Scripting",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Yii",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "MySQL",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Node.js",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Play Framework",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Git",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Mercurial",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "C++",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Business Writing",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Note Taking",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Spring Boot",
+        "level": "",
+        "keywords": []
+      },
+      {
+        "name": "Spring Framework",
+        "level": "",
+        "keywords": []
+      }
+    ],
+    "languages": [
+      {
+        "fluency": "Professional Working",
+        "language": "English"
+      },
+      {
+        "fluency": "Native Speaker",
+        "language": "Russian"
+      }
+    ],
+    "interests": [],
+    "references": [],
+    "projects": [],
+    "meta": {
+      "version": "v1.0.0",
+      "canonical": "https://github.com/jsonresume/resume-schema/blob/v1.0.0/schema.json"
+    }
+  }

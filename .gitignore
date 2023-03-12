@@ -1,0 +1,23 @@
+# dependencies
+node_modules
+**/node_modules
+mock/dist
+#db
+**/mock/src/db/database.json
+
+# testing
+ui/coverage
+
+# production
+build
+
+# misc
+.idea
+*.iml
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+npm-debug.log*
