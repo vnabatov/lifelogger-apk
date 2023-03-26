@@ -6,6 +6,7 @@ import Layout from './components/Layout/Layout';
 import 'react-toastify/dist/ReactToastify.css';
 import KVStore from './pages/KVStore';
 import Cv from './pages/CV';
+import Lek from './pages/Lek';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
           <Route path="/kvStore" element={<KVStore dataPredefined={undefined} onSubmitTest={undefined} />} />
         </Route>
         <Route path="/me" element={<Cv />} />
+        <Route path="/lek" element={<Lek />} />
       </Routes>
     </>
   );
