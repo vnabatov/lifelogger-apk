@@ -8,6 +8,9 @@ mock/dist
 # testing
 ui/coverage
 
+# env
+.env
+
 # misc
 .idea
 *.iml

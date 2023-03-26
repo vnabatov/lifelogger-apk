@@ -2,14 +2,17 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const mysql = require('mysql');
 const path = require('path');
+require('dotenv').config();
 
 const app = express();
+
+console.log(`MYSQL_PASSWORD exists=${process.env.MYSQL_PASSWORD.length>0}`);
 
 const pool = mysql.createPool({
   connectionLimit: 10,
   host: 'localhost',
   user: 'root',
-  password: process.env.MYSQL_PASSWORD || "123456",
+  password: process.env.MYSQL_PASSWORD,
   database: 'keyvaluestore',
 });
 
