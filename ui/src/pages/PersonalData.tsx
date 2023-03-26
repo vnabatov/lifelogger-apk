@@ -4,7 +4,7 @@ const PersonalData = () => {
   return (
     <Container>
       <div>
-        <a href="/me">Resume</a>
+        <a href="/KVStore">kvStore</a>
       </div>
     </Container>
   );

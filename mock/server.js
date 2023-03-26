@@ -1,23 +1,74 @@
-const path = require('path');
 const express = require('express');
-const db = require('./src/db/index');
-const DBDefaultData = require('./src/db/database.default.json');
-const dataGenerator = require('./src/db/dataGenerators');
-const endpoints = require('./src/endpoints');
+const bodyParser = require('body-parser');
+const mysql = require('mysql');
+const path = require('path');
 
-db.setState(DBDefaultData).write();
-dataGenerator(db);
+const app = express();
 
-const appExpress = express();
-const port = process.env.PORT || 3001;
-
-appExpress.use(express.static(path.join(__dirname, '../ui/build')));
-
-appExpress.use('/api/v1', endpoints);
-
-appExpress.get('/*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../ui/build/index.html'));
+const pool = mysql.createPool({
+  connectionLimit: 10,
+  host: 'localhost',
+  user: 'root',
+  password: process.env.MYSQL_PASSWORD || "123456",
+  database: 'keyvaluestore',
 });
 
-// eslint-disable-next-line no-console
-appExpress.listen(port, () => console.log(`Mock server started on port ${port}`));
+app.use(express.static(path.join('..','ui','build')));
+app.use(bodyParser.json());
+
+app.get('/store', (req, res) => {
+  const query = 'SELECT `key`, `value` FROM keyValuePairs';
+  pool.query(query, (error, results) => {
+    if (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Internal server error' });
+    } else {
+      res.json(results);
+    }
+  });
+});
+
+app.put('/store/:key', (req, res) => {
+  const { key } = req.params;
+  const { value } = req.body;
+  if (!key || !value) {
+    res.status(400).json({ error: 'Key and value are required' });
+  } else {
+    const query = 'INSERT INTO keyValuePairs (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)';
+    const params = [key, value];
+    pool.query(query, params, (error, results) => {
+      if (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal server error' });
+      } else {
+        res.json({ message: `Value for key '${key}' set to '${value}'` });
+      }
+    });
+  }
+});
+
+
+app.get('/store/:key', (req, res) => {
+  const { key } = req.params;
+  const query = 'SELECT `key`, `value` FROM keyValuePairs WHERE key='+key;
+  pool.query(query, (error, results) => {
+    if (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Internal server error' });
+    } else {
+      res.json(results);
+    }
+  });
+});
+
+
+app.get('*', function(req, res) {
+  res.sendFile('index.html', {root: path.join(__dirname, '..','ui','build')});
+});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
+});
+
+module.exports = app
