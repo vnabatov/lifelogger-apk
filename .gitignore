@@ -8,9 +8,6 @@ mock/dist
 # testing
 ui/coverage
 
-# production
-build
-
 # misc
 .idea
 *.iml
