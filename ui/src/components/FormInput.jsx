@@ -5,13 +5,7 @@ import {
 } from '@mui/material';
 import { Controller, useFormContext } from 'react-hook-form';
 
-type IFormInputProps = {
-  name: string;
-  label: string;
-  isLoading: boolean;
-} & InputProps;
-
-const FormInput: FC<IFormInputProps> = ({ isLoading, name, label, ...otherProps }) => {
+const FormInput = ({ isLoading, name, label, ...otherProps }) => {
   const {
     control,
     formState: { errors }
@@ -33,7 +27,7 @@ const FormInput: FC<IFormInputProps> = ({ isLoading, name, label, ...otherProps 
           label={label}
           error={!!errors[name]}
           variant="outlined"
-          helperText={errors[name] ? (errors[name]?.message as unknown as string) : ''}
+          helperText={errors[name] ? (errors[name]?.message) : ''}
           type={type}
         />
       )

@@ -9,7 +9,7 @@ const Item = styled(Box)(({ theme }) => ({
   color: theme.palette.text.secondary
 }));
 
-const MenuItem = ({ title, to } : any) => (
+const MenuItem = ({ title, to }) => (
   <Item>
     <Link to={to}>{title}</Link>
   </Item>

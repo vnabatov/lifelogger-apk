@@ -1,5 +1,5 @@
 import { CssBaseline } from '@mui/material';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, BrowserRouter } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 
 import Layout from './components/Layout/Layout';
@@ -10,7 +10,7 @@ import Lek from './pages/Lek';
 
 function App() {
   return (
-    <>
+    <BrowserRouter>
       <CssBaseline />
       <ToastContainer />
       <Routes>
@@ -20,7 +20,7 @@ function App() {
         <Route path="/me" element={<Cv />} />
         <Route path="/lek" element={<Lek />} />
       </Routes>
-    </>
+    </BrowserRouter>
   );
 }
 

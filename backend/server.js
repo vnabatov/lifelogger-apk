@@ -20,7 +20,21 @@ app.use(express.static(path.join('..','ui','build')));
 app.use(bodyParser.json());
 
 app.get('/store', (req, res) => {
-  const query = 'SELECT `key`, `value` FROM keyValuePairs';
+  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC';
+  pool.query(query, (error, results) => {
+    if (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Internal server error' });
+    } else {
+      res.json(results);
+    }
+  });
+});
+
+app.get('/store/search/:filter', (req, res) => {
+  const { filter } = req.params;
+
+  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я ]/g, '')+'%" ORDER BY DATE DESC';
   pool.query(query, (error, results) => {
     if (error) {
       console.error(error);

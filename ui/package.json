@@ -1,8 +1,7 @@
 {
-  "name": "app-ui",
-  "version": "1.0.0",
+  "name": "ui2",
+  "version": "0.1.0",
   "private": true,
-  "main": "public/electron.js",
   "dependencies": {
     "@emotion/react": "^11.10.5",
     "@emotion/styled": "^11.10.5",
@@ -40,15 +39,11 @@
     "zod": "^3.20.2"
   },
   "scripts": {
-    "start": "wait-on tcp:3001 && react-scripts start",
+    "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "resume": "resume export public/resume.html --theme spartan",
-    "eject": "react-scripts eject",
-    "dev": "concurrently -k \"cross-env BROWSER=none npm start\" \"npm:electron\"",
-    "npm:electron": "wait-on tcp:3000 && electron ."
+    "eject": "react-scripts eject"
   },
-  "type": "module",
   "eslintConfig": {
     "extends": [
       "react-app",
@@ -67,24 +62,5 @@
       "last 1 safari version"
     ]
   },
-  "devDependencies": {
-    "@babel/preset-env": "^7.20.2",
-    "@testing-library/jest-dom": "^5.16.5",
-    "@testing-library/react": "^14.0.0",
-    "@types/lodash": "^4.14.191",
-    "@typescript-eslint/eslint-plugin": "^5.51.0",
-    "concurrently": "^7.6.0",
-    "eslint": "^8.34.0",
-    "eslint-config-standard-with-typescript": "^34.0.0",
-    "eslint-import-resolver-alias": "^1.1.2",
-    "eslint-import-resolver-typescript": "^3.5.3",
-    "eslint-plugin-import": "^2.27.5",
-    "eslint-plugin-n": "^15.6.1",
-    "eslint-plugin-no-null": "^1.0.2",
-    "eslint-plugin-promise": "^6.1.1",
-    "eslint-plugin-react": "^7.32.2",
-    "jest": "^27.5.1",
-    "typescript": "^4.9.5",
-    "wait-on": "^7.0.1"
-  }
+  "proxy": "http://localhost:3001"
 }
