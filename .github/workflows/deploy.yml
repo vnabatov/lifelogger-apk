@@ -17,9 +17,7 @@ jobs:
           echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && \
           chmod 600 ~/.ssh/id_rsa && \
           ssh-keyscan $REMOTE_HOST >> ~/.ssh/known_hosts && \
-          ssh $REMOTE_USER@$REMOTE_HOST "bash " && \
-          cd ui && npm i && npm run build && \
-          scp -r ./build $REMOTE_USER@$REMOTE_HOST:$REMOTE_TARGET_UI
+          ssh $REMOTE_USER@$REMOTE_HOST "bash "
     
     env:
       REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
