@@ -7,6 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import KVStore from './pages/KVStore';
 import Cv from './pages/CV';
 import Lek from './pages/Lek';
+import Index from './pages/Index';
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
         </Route>
         <Route path="/me" element={<Cv />} />
         <Route path="/lek" element={<Lek />} />
+        <Route path="/" element={<Index />} />
       </Routes>
     </BrowserRouter>
   );
