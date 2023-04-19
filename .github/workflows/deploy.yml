@@ -17,10 +17,13 @@ jobs:
           echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && \
           chmod 600 ~/.ssh/id_rsa && \
           ssh-keyscan $REMOTE_HOST >> ~/.ssh/known_hosts && \
-          ssh $REMOTE_USER@$REMOTE_HOST "bash $REMOTE_TARGET"
+          ssh $REMOTE_USER@$REMOTE_HOST "bash " && \
+          cd ui && npm i && npm run build && \
+          scp -r ui/build $REMOTE_USER@$REMOTE_HOST:$REMOTE_TARGET_UI
     
     env:
       REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
       REMOTE_TARGET: ${{ secrets.REMOTE_TARGET }}
       REMOTE_USER: ${{ secrets.REMOTE_USER }}      
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      REMOTE_TARGET_UI: ${{ secrets.REMOTE_TARGET_UI }}

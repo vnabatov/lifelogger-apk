@@ -8,6 +8,8 @@ mock/dist
 # testing
 ui/coverage
 
+ui/build
+
 # env
 .env
 
