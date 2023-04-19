@@ -7,5 +7,5 @@ cd $PROJECT_ROOT && git pull
 #cd $PROJECT_ROOT/ui && npm run build 
 
 echo "restart server"
-cd $PROJECT_ROOT/backend && kill $(lsof -t -i:8080) && npm start &
+cd $PROJECT_ROOT/backend && kill $(lsof -t -i:80) && npm start &
 
