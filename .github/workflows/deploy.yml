@@ -12,7 +12,13 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: 15.x
-      - run: npm run deploy
+      - run: |
+          mkdir -p ~/.ssh
+          echo $SSH_PRIVATE_KEY > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan $REMOTE_HOST >> ~/.ssh/known_hosts
+          ssh $REMOTE_USER@$REMOTE_HOST 'bash $REMOTE_TARGET'
+    
     env:
       REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
       REMOTE_TARGET: ${{ secrets.REMOTE_TARGET }}
