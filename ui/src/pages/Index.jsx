@@ -2,7 +2,7 @@ import React from 'react';
 
 const Index = () => (
   <div>
-    Index page
+    <a href="/kvStore">kvStore</a>
   </div>
 );
 
