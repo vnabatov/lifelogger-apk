@@ -14,7 +14,7 @@ jobs:
           node-version: 15.x
       - run: |
           mkdir -p ~/.ssh
-          echo $SSH_PRIVATE_KEY > ~/.ssh/id_rsa
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan $REMOTE_HOST >> ~/.ssh/known_hosts
           ssh $REMOTE_USER@$REMOTE_HOST 'bash $REMOTE_TARGET'
