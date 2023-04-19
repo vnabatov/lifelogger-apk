@@ -19,7 +19,7 @@ jobs:
           ssh-keyscan $REMOTE_HOST >> ~/.ssh/known_hosts && \
           ssh $REMOTE_USER@$REMOTE_HOST "bash " && \
           cd ui && npm i && npm run build && \
-          scp -r ui/build $REMOTE_USER@$REMOTE_HOST:$REMOTE_TARGET_UI
+          scp -r ./build $REMOTE_USER@$REMOTE_HOST:$REMOTE_TARGET_UI
     
     env:
       REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
