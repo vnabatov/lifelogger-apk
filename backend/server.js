@@ -20,7 +20,7 @@ app.use(express.static(path.join('..','ui','build')));
 app.use(bodyParser.json());
 
 app.get('/store', (req, res) => {
-  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC';
+  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC LIMIT 10';
   pool.query(query, (error, results) => {
     if (error) {
       console.error(error);
@@ -31,10 +31,10 @@ app.get('/store', (req, res) => {
   });
 });
 
-app.get('/store/search/:filter', (req, res) => {
-  const { filter } = req.params;
+app.get('/store/search/:filter/:numRecords', (req, res) => {
+  const { filter, numRecords = 10 } = req.params;
 
-  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я ]/g, '')+'%" ORDER BY DATE DESC';
+  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я ]/g, '')+'%" ORDER BY DATE DESC LIMIT '+numRecords;
   pool.query(query, (error, results) => {
     if (error) {
       console.error(error);
