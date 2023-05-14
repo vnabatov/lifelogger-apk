@@ -103,7 +103,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
   const setFilterValue = (event) => setFilter({ filter: event.target.value, numRecords: defaultNumRecords })
 
-  const filterValues = ["", "temp", "nurofen"];
+  const filterValues = ["", "vel", "temp", "nurofen"];
   console.log(state)
   return (
     <div className='form-container'>
