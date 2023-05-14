@@ -129,7 +129,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       {message && <p>{message}</p>}
       <ul>
         {state && state.length && state.map(({ date, key, value }) => (
-          <li key={key}>{formatDate(date)} / {key}: {value}</li>
+          <li key={`${key}${date}${value}`}>{formatDate(date)} / {key}: {value}</li>
         ))}
       </ul>
       {state.length === filter.numRecords &&
