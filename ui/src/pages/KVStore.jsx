@@ -24,18 +24,20 @@ const formatDate = (dateVal) => {
   return (new Date(dateVal)).toLocaleDateString('ru-RU', options)
 }
 
-const defaultNumRecords = 2
+const defaultNumRecords = 10
 
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
-  const [key, setKey] = React.useState('');
-  const [state, setState] = React.useState([]);
-  const [value, setValue] = React.useState('');
-  const [message, setMessage] = React.useState(null);
-  const [numRecords, setNumRecords] = useState(defaultNumRecords);
+  const [key, setKey] = useState('');
+  const [state, setState] = useState([]);
+  const [value, setValue] = useState('');
+  const [message, setMessage] = useState(null);
+  const [filter, setFilter] = useState({
+    filter: '', 
+    numRecords: defaultNumRecords
+  });
 
   const queryClient = new QueryClient();
 
-  const [filter, setFilter] = useState('');
 
 
   const { mutate } = useMutation(async () => {
@@ -69,11 +71,11 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   });
 
   useEffect(() => {
-    console.log(numRecords)
+    console.log(filter.numRecords)
     async function getData() {
       let response
       if (filter && filter.filter && filter.filter.length) {
-        response = await fetch(`/store/search/${filter.filter}/${numRecords}`);
+        response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}`);
       } else {
         response = await fetch(`/store`);
       }
@@ -87,7 +89,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       }
     }
     getData()
-  }, [filter, numRecords])
+  }, [filter])
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -95,13 +97,11 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   };
 
   const handleStaticFilterClick = (value) => {
-    setNumRecords(defaultNumRecords)
+    setFilter({ filter: value, numRecords: defaultNumRecords })
     setKey(value)
-    setFilter({ filter: value })
-    setNumRecords(defaultNumRecords);
   }
 
-  const setFilterValue = (event) => setFilter({ filter: event.target.value })
+  const setFilterValue = (event) => setFilter({ filter: event.target.value, numRecords: defaultNumRecords })
 
   const filterValues = ["", "temp", "nurofen"];
 
@@ -132,8 +132,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           <li key={key}>{formatDate(date)} / {key}: {value}</li>
         ))}
       </ul>
-      {state.length === numRecords &&
-        <button onClick={() => setNumRecords(numRecords + 2)}>See more</button>
+      {state.length === filter.numRecords &&
+        <button onClick={() => setFilter({filter: filter.filter, numRecords: filter.numRecords + 2})}>See more</button>
       }
     </div>
   );
