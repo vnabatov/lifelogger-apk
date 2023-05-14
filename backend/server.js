@@ -51,7 +51,7 @@ app.put('/store/:key', (req, res) => {
   if (!key || !value) {
     res.status(400).json({ error: 'Key and value are required' });
   } else {
-    const query = 'INSERT INTO keyValuePairs (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)';
+    const query = 'INSERT INTO keyValuePairs (`key`, `value`) VALUES (?, ?)';
     const params = [key, value];
     pool.query(query, params, (error, results) => {
       if (error) {

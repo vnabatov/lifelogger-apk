@@ -98,6 +98,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     setNumRecords(defaultNumRecords)
     setKey(value)
     setFilter({ filter: value })
+    setNumRecords(defaultNumRecords);
   }
 
   const setFilterValue = (event) => setFilter({ filter: event.target.value })
