@@ -80,7 +80,11 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
       const data = await response.json()
       console.log(data);
-      setState(data)
+      if(data && data.length) {
+        setState([...data])
+      } else {
+        setState([])
+      }
     }
     getData()
   }, [filter, numRecords])
