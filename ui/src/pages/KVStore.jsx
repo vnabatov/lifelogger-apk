@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useMutation } from 'react-query';
+import Chart from 'chart.js/auto'; 
+import { Line } from "react-chartjs-2";
+import 'chartjs-adapter-moment';
+import moment from 'moment';
+
 import './KeyValueForm.css';
 
 export const useGetWithFilter = (filter) => {
   return useQuery('keyValuePairs', async () => {
-    console.log(filter);
     let response
 
     const data = await response.json();
@@ -12,12 +16,18 @@ export const useGetWithFilter = (filter) => {
   });
 };
 
+export const useGetKeyCounts = () => {
+  return useQuery('keyCounts', async () => {
+    const response = await fetch('/keys/count');
+    const data = await response.json();
+    return data.keyCounts;
+  });
+};
 
 const formatDate = (dateVal) => {
   const options = {
     day: '2-digit',
-    month: 'short',
-    year: 'numeric',
+    month: 'long',
     hour: '2-digit',
     minute: '2-digit'
   };
@@ -29,16 +39,42 @@ const defaultNumRecords = 10
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [key, setKey] = useState('');
   const [state, setState] = useState([]);
+  const [filterValues, setFilterValues] = useState([]);
   const [value, setValue] = useState('');
   const [message, setMessage] = useState(null);
   const [filter, setFilter] = useState({
-    filter: '', 
+    filter: '',
     numRecords: defaultNumRecords
   });
+  const [chartData, setChartData] = useState(null);
 
+  const keyCountsQuery = useGetKeyCounts();
   const queryClient = new QueryClient();
 
+  const handleDoubleClick = () => {
+    if (key) {
+      mutate();
+    }
+  };
 
+  useEffect(() => {
+    // Access the keyCounts data from the query
+    const keyCounts = keyCountsQuery.data;
+
+    if (keyCounts) {
+      // Sort the keyCounts array by count in descending order
+      const sortedKeyCounts = keyCounts.sort((a, b) => b.count - a.count);
+
+      // Get the top 10 keys
+      const topKeys = sortedKeyCounts.slice(0, 10);
+
+      // Set the filterValues to an array of top key values
+      const filterValues = topKeys.map(keyCount => keyCount.key);
+
+      // Set the filterValues state
+      setFilterValues(filterValues);
+    }
+  }, [keyCountsQuery.data]);
 
   const { mutate } = useMutation(async () => {
     if (!key) {
@@ -71,7 +107,6 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   });
 
   useEffect(() => {
-    console.log(filter.numRecords)
     async function getData() {
       let response
       if (filter && filter.filter && filter.filter.length) {
@@ -81,13 +116,31 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       }
 
       const data = await response.json()
-      console.log(data);
-      if(data && data.length) {
-        setState([...data])
-      } else {
-        setState([])
+
+      console.log('data', data)
+
+      if (data && data.length) {
+        const labels = data.map((d) => formatDate(d.date));
+        const values = data.map((d) => d.value);
+
+
+        setState(data)
+        setChartData({
+          labels: labels,
+          datasets: [
+            {
+              label: 'My Chart',
+              data: values,
+              fill: false,
+              borderColor: 'rgb(75, 192, 192)',
+              tension: 0.1,
+            },
+          ],
+        });
       }
+
     }
+
     getData()
   }, [filter])
 
@@ -103,14 +156,22 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
   const setFilterValue = (event) => setFilter({ filter: event.target.value, numRecords: defaultNumRecords })
 
-  const filterValues = ["", "vel", "temp", "nurofen"];
-  console.log(state)
+  const setExistingToForm = (key, value) => {
+    setKey(key)
+    setValue(value)
+  }
   return (
     <div className='form-container'>
       <form onSubmit={onSubmitTest || handleSubmit}>
         <div className='filter-button-container'>
+          <div className="filter-button" key='empty' onClick={() => handleStaticFilterClick('')}>
+
+          </div>
           {filterValues.map((value, index) => (
-            <div className="filter-button" key={index} onClick={() => handleStaticFilterClick(value)}>
+            <div className="filter-button"
+              key={value}
+              onClick={() => handleStaticFilterClick(value)}
+              onDoubleClick={handleDoubleClick}>
               {value}
             </div>
           ))}
@@ -124,17 +185,20 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         />
         <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
         <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
-        <button type="submit">Save</button>
+        <button className="save-button" type="submit">Save</button>
       </form>
       {message && <p>{message}</p>}
       <ul>
         {state && state.length && state.map(({ date, key, value }) => (
-          <li key={`${key}${date}${value}`}>{formatDate(date)} / {key}: {value}</li>
+          <li key={`${key}${date}${value}`} onClick={() => setExistingToForm(key, value)}>{formatDate(date)} / {key}: {value}</li>
         ))}
       </ul>
       {state.length === filter.numRecords &&
-        <button onClick={() => setFilter({filter: filter.filter, numRecords: filter.numRecords + 2})}>See more</button>
+        <button onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 2 })}>See more</button>
       }
+
+      {chartData && <Line data={chartData} />}
+
     </div>
   );
 }

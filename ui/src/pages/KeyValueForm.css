@@ -66,18 +66,6 @@ li span {
   margin-right: 10px;
 }
 
-button[type="submit"] {
-  background-color: #ADD8E6;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
-  width: 100%;
-  transition: background-color 0.2s ease-in-out;
-}
-
 button[type="submit"]:hover {
   background-color: #87CEFA;
 }
@@ -87,6 +75,8 @@ button[type="submit"]:hover {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: center;
+  height: 200px; /* Set the desired fixed height */
+  overflow-y: auto; /* Enable vertical scroll */
 }
 
 .filter-button {
@@ -104,4 +94,16 @@ button[type="submit"]:hover {
   text-overflow: ellipsis;
   white-space: normal;
   word-wrap: break-word;
+}
+
+.save-button {
+  font-size: 1.2em; 
+  padding: 10px 20px; 
+  background-color: #ADD8E6;
+  color: white;
+  font-weight: bold;
+  border: none;
+  border-radius: 5px;
+  width: 100%;
+  transition: background-color 0.2s ease-in-out;
 }

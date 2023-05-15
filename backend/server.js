@@ -34,7 +34,7 @@ app.get('/store', (req, res) => {
 app.get('/store/search/:filter/:numRecords', (req, res) => {
   const { filter, numRecords = 10 } = req.params;
 
-  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я ]/g, '')+'%" ORDER BY DATE DESC LIMIT '+numRecords;
+  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я0-9 ]/g, '')+'%" ORDER BY DATE DESC LIMIT '+numRecords;
   pool.query(query, (error, results) => {
     if (error) {
       console.error(error);
@@ -64,6 +64,24 @@ app.put('/store/:key', (req, res) => {
   }
 });
 
+app.get('/keys/count', (req, res) => {
+  const query = 'SELECT `key`, COUNT(*) AS count FROM keyValuePairs GROUP BY `key` ORDER BY count DESC';
+  pool.query(query, (error, results) => {
+    if (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Internal server error' });
+    } else {
+      const keyCounts = results.map(row => ({
+        key: row.key,
+        count: row.count
+      }));
+
+      const response = { keyCounts };
+
+      res.json(response);
+    }
+  });
+});
 
 app.get('/store/:key', (req, res) => {
   const { key } = req.params;
@@ -77,7 +95,6 @@ app.get('/store/:key', (req, res) => {
     }
   });
 });
-
 
 app.get('*', function(req, res) {
   res.sendFile('index.html', {root: path.join(__dirname, '..','ui','build')});
