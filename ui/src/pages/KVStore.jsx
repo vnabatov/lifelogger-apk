@@ -118,8 +118,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       const data = await response.json()
 
       if (data && data.length) {
-        const labels = data.map((d) => formatDate(d.date));
-        const values = data.map((d) => d.value);
+        const labels = data.map((d) => formatDate(d.date)).reverse();
+        const values = data.map((d) => d.value).reverse();
 
         setState(data)
         setChartData({
