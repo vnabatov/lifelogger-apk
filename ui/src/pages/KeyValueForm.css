@@ -74,19 +74,27 @@ button[type="submit"]:hover {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: left;
   height: 200px; /* Set the desired fixed height */
   overflow-y: auto; /* Enable vertical scroll */
+}
+.filter-button-container-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: left;
 }
 
 .filter-button {
   display: inline-block;
+  caret-color: transparent;
   width: 80px;
   height: 80px;
   margin: 5px;
   background-color: #3f51b5;
   color: white;
-  font-size: 16px;
+  font-size: 0.75rem;
+  padding: 10px;
   font-weight: bold;
   border: none;
   border-radius: 10px;
@@ -94,10 +102,41 @@ button[type="submit"]:hover {
   text-overflow: ellipsis;
   white-space: normal;
   word-wrap: break-word;
+  transition: transform 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.filter-button::before {
+  /* Create a pseudo-element for the hover effect */
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.1);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.filter-button:hover::before {
+  /* Show the pseudo-element on hover */
+  opacity: 1;
+}
+
+
+.filter-button-empty {
+  background-color: #d43df6;
+}
+
+.filter-button-group {
+  background-color: #7f38e3;
 }
 
 .save-button {
-  font-size: 1.2em; 
+  font-size: 4rem; 
   padding: 10px 20px; 
   background-color: #ADD8E6;
   color: white;
@@ -105,5 +144,37 @@ button[type="submit"]:hover {
   border: none;
   border-radius: 5px;
   width: 100%;
-  transition: background-color 0.2s ease-in-out;
+  text-transform: uppercase;
+  position: relative;
+  overflow: hidden;
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(to right, #ff6b6b, #ff8e53);
+  transition: all 0.3s ease;
+  background-size: 200% 200%;
+}
+
+.save-button:hover {
+  background-position: 100% 100%;
+  background-color: #ff4e50;
+}
+.save-button.disabled:hover  {
+  background-size: 200% 200% !important;
+}
+
+.save-button.disabled {
+  background-image: linear-gradient(to bottom, #ccc, #bbb);
+}
+
+.save-button.disabled {
+  opacity: 0.5;
+}
+
+.save-button span {
+  position: relative;
+  z-index: 2;
+}
+
+.chart {
+  margin-top: 10px;
 }

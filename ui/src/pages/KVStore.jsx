@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useMutation } from 'react-query';
-import Chart from 'chart.js/auto'; 
+import Chart from 'chart.js/auto';
 import { Line } from "react-chartjs-2";
 import 'chartjs-adapter-moment';
 import moment from 'moment';
@@ -117,12 +117,9 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
       const data = await response.json()
 
-      console.log('data', data)
-
       if (data && data.length) {
         const labels = data.map((d) => formatDate(d.date));
         const values = data.map((d) => d.value);
-
 
         setState(data)
         setChartData({
@@ -163,29 +160,45 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   return (
     <div className='form-container'>
       <form onSubmit={onSubmitTest || handleSubmit}>
-        <div className='filter-button-container'>
-          <div className="filter-button" key='empty' onClick={() => handleStaticFilterClick('')}>
+        <input className="material-input__input" id="key" type="text" placeholder="Filter" defaultValue={filter.filter} onChange={setFilterValue} />
 
-          </div>
-          {filterValues.map((value, index) => (
-            <div className="filter-button"
-              key={value}
-              onClick={() => handleStaticFilterClick(value)}
-              onDoubleClick={handleDoubleClick}>
-              {value}
-            </div>
-          ))}
+        <div className='filter-button-container-group'>
+          <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
+          {["sport", "lek", "feel"].map((value, index) => {
+            return (
+              <div className="filter-button filter-button-group"
+                key={value}
+                onClick={() => handleStaticFilterClick(value)}
+                onDoubleClick={handleDoubleClick}>
+                {value}
+              </div>
+            )
+          }
+          )}
         </div>
-        <input
-          id="key"
-          type="text"
-          placeholder="Filter"
-          defaultValue={filter.filter}
-          onChange={setFilterValue}
-        />
+
+        <div className='filter-button-container'>
+          {filterValues.map((value, index) => {
+            console.log(value, filter)
+            if (filter && filter.filter && filter.filter.length && !value.includes(filter.filter)) {
+              return ""
+            }
+
+            return (
+              <div className="filter-button"
+                key={value}
+                onClick={() => handleStaticFilterClick(value)}
+                onDoubleClick={handleDoubleClick}>
+                {value}
+              </div>
+            )
+          }
+          )}
+        </div>
+
         <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
         <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
-        <button className="save-button" type="submit">Save</button>
+        <button className={`${!key && 'disabled'} save-button`} type="submit">Save</button>
       </form>
       {message && <p>{message}</p>}
       <ul>
@@ -194,11 +207,12 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         ))}
       </ul>
       {state.length === filter.numRecords &&
-        <button onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 2 })}>See more</button>
+        <button 
+        onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 2 })}><span>More</span></button>
       }
-
-      {chartData && <Line data={chartData} />}
-
+      <div className='chart'>
+        {chartData && <Line data={chartData} options={{ plugins: { legend: { display: false } } }} />}
+      </div>
     </div>
   );
 }
