@@ -1,9 +1,12 @@
+#root {
+  overflow-y: scroll
+}
+
 .form-container {
   max-width: 800px;
   margin: 0 auto;
   padding: 20px;
   background-color: #fff;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 form {
@@ -75,8 +78,9 @@ button[type="submit"]:hover {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: left;
-  height: 200px; /* Set the desired fixed height */
+  height: 180px; /* Set the desired fixed height */
   overflow-y: auto; /* Enable vertical scroll */
+  margin-bottom: 1rem;
 }
 .filter-button-container-group {
   display: flex;
@@ -91,7 +95,7 @@ button[type="submit"]:hover {
   width: 80px;
   height: 80px;
   margin: 5px;
-  background-color: #3f51b5;
+  background-image: linear-gradient(to bottom, #3f51b5, #6074e4);
   color: white;
   font-size: 0.75rem;
   padding: 10px;
@@ -121,6 +125,11 @@ button[type="submit"]:hover {
   transition: opacity 0.3s ease;
 }
 
+.filter-button:active {
+  transform: rotateZ(6deg); /* or any other rotation value you want */
+}
+
+
 .filter-button:hover::before {
   /* Show the pseudo-element on hover */
   opacity: 1;
@@ -128,11 +137,11 @@ button[type="submit"]:hover {
 
 
 .filter-button-empty {
-  background-color: #d43df6;
+  background-image: linear-gradient(to bottom, #d43df6, #cf72e4);
 }
 
 .filter-button-group {
-  background-color: #7f38e3;
+  background-image: linear-gradient(to bottom, #7f38e3, #864fd4);
 }
 
 .save-button {
@@ -177,4 +186,15 @@ button[type="submit"]:hover {
 
 .chart {
   margin-top: 10px;
+}
+
+.input-container {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.input-container input{
+  width: 45%;
 }

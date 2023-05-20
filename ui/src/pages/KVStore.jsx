@@ -76,6 +76,37 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     }
   }, [keyCountsQuery.data]);
 
+  
+  async function getData(filter) {
+    let response
+    if (filter && filter.filter && filter.filter.length) {
+      response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}`);
+    } else {
+      response = await fetch(`/store`);
+    }
+
+    const data = await response.json()
+
+    if (data && data.length) {
+      const labels = data.map((d) => formatDate(d.date)).reverse();
+      const values = data.map((d) => d.value).reverse();
+
+      setState(data)
+      setChartData({
+        labels: labels,
+        datasets: [
+          {
+            label: 'My Chart',
+            data: values,
+            fill: false,
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1,
+          },
+        ],
+      });
+    }
+  }
+
   const { mutate } = useMutation(async () => {
     if (!key) {
       return ''
@@ -99,6 +130,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       setKey('');
       setValue('');
       queryClient.invalidateQueries('keyValuePairs');
+      getData(filter);
     },
     onError: (error) => {
       console.error(error);
@@ -107,38 +139,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   });
 
   useEffect(() => {
-    async function getData() {
-      let response
-      if (filter && filter.filter && filter.filter.length) {
-        response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}`);
-      } else {
-        response = await fetch(`/store`);
-      }
-
-      const data = await response.json()
-
-      if (data && data.length) {
-        const labels = data.map((d) => formatDate(d.date)).reverse();
-        const values = data.map((d) => d.value).reverse();
-
-        setState(data)
-        setChartData({
-          labels: labels,
-          datasets: [
-            {
-              label: 'My Chart',
-              data: values,
-              fill: false,
-              borderColor: 'rgb(75, 192, 192)',
-              tension: 0.1,
-            },
-          ],
-        });
-      }
-
-    }
-
-    getData()
+    getData(filter)
   }, [filter])
 
   const handleSubmit = (event) => {
@@ -164,7 +165,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
         <div className='filter-button-container-group'>
           <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
-          {["sport", "lek", "feel"].map((value, index) => {
+          {["sport", "lek", "feel"].map((value) => {
             return (
               <div className="filter-button filter-button-group"
                 key={value}
@@ -196,8 +197,11 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           )}
         </div>
 
+        <div className='input-container'>
         <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
         <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
+        </div>
+
         <button className={`${!key && 'disabled'} save-button`} type="submit">Save</button>
       </form>
       {message && <p>{message}</p>}
