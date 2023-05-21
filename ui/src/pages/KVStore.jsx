@@ -6,7 +6,28 @@ import 'chartjs-adapter-moment';
 import moment from 'moment';
 
 import './KeyValueForm.css';
+const chartOptions = {
+  scales: {
+    x: {
+      type: 'time',
+      time: {
+        unit: 'minute',
+        displayFormats: {
+          minute: 'DD MMM HH:mm',
+        },
+      },
+      adapters: {
+        date: {
+          locale: 'enUS',
+        },
+      },
+    }
+  },
+  plugins: {
+    legend: { display: false },
+  },
 
+}
 export const useGetWithFilter = (filter) => {
   return useQuery('keyValuePairs', async () => {
     let response
@@ -76,7 +97,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     }
   }, [keyCountsQuery.data]);
 
-  
+
   async function getData(filter) {
     let response
     if (filter && filter.filter && filter.filter.length) {
@@ -88,7 +109,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     const data = await response.json()
 
     if (data && data.length) {
-      const labels = data.map((d) => formatDate(d.date)).reverse();
+      const labels = data.map((d) => (d.date)).reverse();
       const values = data.map((d) => d.value).reverse();
 
       setState(data)
@@ -198,8 +219,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         </div>
 
         <div className='input-container'>
-        <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
-        <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
+          <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
+          <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
         </div>
 
         <button className={`${!key && 'disabled'} save-button`} type="submit">Save</button>
@@ -211,11 +232,11 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         ))}
       </ul>
       {state.length === filter.numRecords &&
-        <button 
-        onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 2 })}><span>More</span></button>
+        <button
+          onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 2 })}><span>More</span></button>
       }
       <div className='chart'>
-        {chartData && <Line data={chartData} options={{ plugins: { legend: { display: false } } }} />}
+        {chartData && <Line data={chartData} options={chartOptions} />}
       </div>
     </div>
   );
