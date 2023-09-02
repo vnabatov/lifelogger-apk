@@ -11,7 +11,7 @@ const chartOptions = {
     x: {
       type: 'time',
       time: {
-        unit: 'minute',
+        unit: 'hour',
         displayFormats: {
           minute: 'DD MMM HH:mm',
         },
