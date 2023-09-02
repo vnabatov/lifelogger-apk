@@ -32,7 +32,7 @@ app.get('/store', (req, res) => {
 });
 
 app.get('/store/search/:filter/:numRecords', (req, res) => {
-  const { filter, numRecords = 10 } = req.params;
+  const { filter, numRecords = 50 } = req.params;
 
   const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я0-9: ]/g, '')+'%" ORDER BY DATE DESC LIMIT '+numRecords;
   pool.query(query, (error, results) => {
