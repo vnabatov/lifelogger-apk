@@ -1,3 +1,7 @@
+html {
+  font-size: 18px;
+}
+
 #root {
   overflow-y: scroll
 }
@@ -5,7 +9,6 @@
 .form-container {
   max-width: 800px;
   margin: 0 auto;
-  padding: 10px;
   background-color: #fff;
 }
 
@@ -13,16 +16,15 @@ form {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-bottom: 20px;
 }
 
 input {
-  margin-bottom: 10px;
+  margin-bottom: 1rem;
   padding: 8px 12px;
-  border: none;
+  font-size: 1rem;
+  border: 1px solid #ddd;
   border-radius: 3px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  font-size: 16px;
   color: #333;
   width: 100%;
 }
@@ -39,7 +41,6 @@ button {
   border-radius: 3px;
   background-color: #6cb2eb;
   color: #fff;
-  font-size: 16px;
   cursor: pointer;
   transition: background-color 0.2s ease-in-out;
 }
@@ -54,15 +55,15 @@ ul {
   padding: 0;
 }
 
-li {
-  padding: 8px 12px;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  margin-bottom: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
 }
+.row:nth-child(2n+1) {
+  background-color: rgb(226, 226, 226);
+}
+
 
 li span {
   font-weight: bold;
@@ -97,7 +98,6 @@ button[type="submit"]:hover {
   margin: 5px;
   background-image: linear-gradient(to bottom, #3f51b5, #6074e4);
   color: white;
-  font-size: 0.75rem;
   padding: 10px;
   font-weight: bold;
   border: none;
@@ -145,12 +145,11 @@ button[type="submit"]:hover {
 }
 
 .save-button {
-  font-size: 4rem; 
-  padding: 10px 20px; 
   background-color: #ADD8E6;
   color: white;
   font-weight: bold;
   border: none;
+  font-size: 1rem;
   border-radius: 5px;
   width: 100%;
   text-transform: uppercase;
@@ -160,6 +159,7 @@ button[type="submit"]:hover {
   overflow: hidden;
   background-image: linear-gradient(to right, #ff6b6b, #ff8e53);
   transition: all 0.3s ease;
+  margin-bottom: 1rem;
   background-size: 200% 200%;
 }
 
@@ -195,6 +195,8 @@ button[type="submit"]:hover {
   align-items: center;
   justify-content: space-between;
 }
-.input-container input{
-  width: 45%;
+.input-container input, 
+.input-container button
+{
+  width: 30%;
 }

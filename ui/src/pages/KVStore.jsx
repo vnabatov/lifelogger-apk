@@ -10,10 +10,16 @@ const chartOptions = {
   scales: {
     x: {
       type: 'time',
+      ticks: {
+        source: 'data'
+      },
       time: {
-        unit: 'hour',
         displayFormats: {
+          quarter: 'DD MMM HH:mm',
+          day: 'DD MMM HH:mm',
+          second: 'DD MMM HH:mm',
           minute: 'DD MMM HH:mm',
+          month: 'DD MMM HH:mm',
         },
       },
       adapters: {
@@ -48,7 +54,7 @@ export const useGetKeyCounts = () => {
 const formatDate = (dateVal) => {
   const options = {
     day: '2-digit',
-    month: 'long',
+    month: 'short',
     hour: '2-digit',
     minute: '2-digit'
   };
@@ -110,7 +116,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
     if (data && data.length) {
       const labels = data.map((d) => (d.date)).reverse();
-      const values = data.map((d) => d.value).reverse();
+      const values = data.map((d) => !parseFloat(d.value) ? 1:d.value).reverse();
 
       setState(data)
       setChartData({
@@ -178,6 +184,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const setExistingToForm = (key, value) => {
     setKey(key)
     setValue(value)
+    setFilter({ filter: key, numRecords: defaultNumRecords })
   }
   return (
     <div className='form-container'>
@@ -221,14 +228,18 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         <div className='input-container'>
           <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
           <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
+          <button className={`${!key && 'disabled'} save-button`} type="submit">Save</button>
         </div>
 
-        <button className={`${!key && 'disabled'} save-button`} type="submit">Save</button>
       </form>
       {message && <p>{message}</p>}
       <ul>
         {state && state.length && state.map(({ date, key, value }) => (
-          <li key={`${key}${date}${value}`} onClick={() => setExistingToForm(key, value)}>{formatDate(date)} / {key}: {value}</li>
+          <li className="row" key={`${key}${date}${value}`} onClick={() => setExistingToForm(key, value)}>
+            <div className='row-date row-item'>{formatDate(date)}</div>
+            <div className='row-key  row-item'>{key}</div>
+            <div className='row-key  row-item'>{value}</div>
+          </li>
         ))}
       </ul>
       {state.length === filter.numRecords &&
