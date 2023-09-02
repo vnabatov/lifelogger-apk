@@ -86,8 +86,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       // Sort the keyCounts array by count in descending order
       const sortedKeyCounts = keyCounts.sort((a, b) => b.count - a.count);
 
-      // Get the top 10 keys
-      const topKeys = sortedKeyCounts.slice(0, 10);
+      // Get the top 100 keys
+      const topKeys = sortedKeyCounts.slice(0, 100);
 
       // Set the filterValues to an array of top key values
       const filterValues = topKeys.map(keyCount => keyCount.key);
