@@ -55,7 +55,7 @@ const formatDate = (dateVal) => {
   return (new Date(dateVal)).toLocaleDateString('ru-RU', options)
 }
 
-const defaultNumRecords = 10
+const defaultNumRecords = 50
 
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [key, setKey] = useState('');
@@ -233,7 +233,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       </ul>
       {state.length === filter.numRecords &&
         <button
-          onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 2 })}><span>More</span></button>
+          onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 10 })}><span>More</span></button>
       }
       <div className='chart'>
         {chartData && <Line data={chartData} options={chartOptions} />}

@@ -20,7 +20,7 @@ function App() {
         </Route>
         <Route path="/me" element={<Cv />} />
         <Route path="/lek" element={<Lek />} />
-        <Route path="/" element={<Dr />} />
+        <Route path="/" element={<Cv />} />
       </Routes>
     </BrowserRouter>
   );

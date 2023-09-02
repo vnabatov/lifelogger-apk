@@ -8,7 +8,7 @@
     "phone": "+79168708352",
     "website": "http://vnabatov.ru",
     "url": "http://vnabatov.ru",
-    "summary": "I've started programming in 2005\nAs a student I've made a system for museum for Moscow Palace of Pioneers on Vorobyovy Gory \nI've worked with the Crosswordus project as UI developer, the web app allows to generate and to solve crosswords and scanwords.\nI've also worked at Binarystation as a developer, we've build binary option B2B platform from scratch and sold more than 7 systems to big forex companies.\nAfter that I've worked at Wiley, here together with collogues we have created Microconf - weekly conferences about technology which helps to engage everyone to share their knowledge and to learn new things about tech and non-tech topics, we also delivered high Quality Software for article Publishing and Learning.",
+    "summary": "I've started programming in 2005.\nFirst big project: Web App for Moscow Palace of Pioneers - museum storage and information system. \nFirst job: Crosswordus project as UI developer, result: Web App for crosswords and scanwords - creation, generation and solving.\nI've also worked at Lionstone/Binarystation as a Frontend developer, we've build binary option B2B platform from scratch and sold more than 7 systems to big forex companies.\nAfter that I've worked at Wiley and developed Software for Publishing and Learning (Frontend,DevOps,Architecture,Team Lead,Manager)",
     "location": {
       "countryCode": "RU",
       "address": "Moscow Region / Korolev"
@@ -141,17 +141,7 @@
   "publications": [],
   "skills": [
     {
-      "name": "PHP",
-      "level": "",
-      "keywords": []
-    },
-    {
-      "name": "JavaScript",
-      "level": "",
-      "keywords": []
-    },
-    {
-      "name": "Java",
+      "name": "JS/TS",
       "level": "",
       "keywords": []
     },
@@ -161,12 +151,22 @@
       "keywords": []
     },
     {
+      "name": "Java",
+      "level": "",
+      "keywords": []
+    },
+    {
+      "name": "Spring",
+      "level": "",
+      "keywords": []
+    },
+    {
       "name": "Python",
       "level": "",
       "keywords": []
     },
     {
-      "name": "Shell Scripting",
+      "name": "PHP",
       "level": "",
       "keywords": []
     },
@@ -176,17 +176,22 @@
       "keywords": []
     },
     {
-      "name": "MySQL",
+      "name": "Shell Scripting",
       "level": "",
       "keywords": []
     },
     {
-      "name": "Node.js",
+      "name": "Jenkins",
       "level": "",
       "keywords": []
     },
     {
-      "name": "Play Framework",
+      "name": "Docker",
+      "level": "",
+      "keywords": []
+    },
+    {
+      "name": "SQL",
       "level": "",
       "keywords": []
     },
@@ -196,32 +201,12 @@
       "keywords": []
     },
     {
-      "name": "Mercurial",
-      "level": "",
-      "keywords": []
-    },
-    {
-      "name": "C++",
-      "level": "",
-      "keywords": []
-    },
-    {
-      "name": "Business Writing",
+      "name": "Tech/Business Writing",
       "level": "",
       "keywords": []
     },
     {
       "name": "Note Taking",
-      "level": "",
-      "keywords": []
-    },
-    {
-      "name": "Spring Boot",
-      "level": "",
-      "keywords": []
-    },
-    {
-      "name": "Spring Framework",
       "level": "",
       "keywords": []
     }
