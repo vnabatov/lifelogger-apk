@@ -74,21 +74,21 @@ const QuestionGen = () => {
                 rows={10}
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={4}>
               <TextField id="questionsCount" label="Вопросов" variant="filled"
                 value={formValues.questionsCount}
                 fullWidth
                 onChange={setFormValue}
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={4}>
               <TextField id="answersCount" label="Вариантов" variant="filled"
                 value={formValues.answersCount}
                 fullWidth
                 onChange={setFormValue}
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={4}>
               <TextField id="minCorrect" label="Минимум правильно, %" variant="filled"
                 value={formValues.minCorrect}
                 fullWidth
