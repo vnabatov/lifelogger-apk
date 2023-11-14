@@ -2,7 +2,7 @@ import React from 'react';
 
 const Index = () => (
   <div>
-    <a href="/QuestionGen">QuestionGen</a>
+    <a href="/questions">questions</a>
   </div>
 );
 
