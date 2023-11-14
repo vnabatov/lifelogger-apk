@@ -7,7 +7,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import KVStore from './pages/KVStore';
 import Cv from './pages/CV';
 import Dr from './pages/DR';
-import Lek from './pages/Lek';
+import QuestionGen from './pages/QuestionGen';
+import Index from './pages/Index';
 
 function App() {
   return (
@@ -19,8 +20,8 @@ function App() {
           <Route path="/kvStore" element={<KVStore dataPredefined={undefined} onSubmitTest={undefined} />} />
         </Route>
         <Route path="/me" element={<Cv />} />
-        <Route path="/lek" element={<Lek />} />
-        <Route path="/" element={<Cv />} />
+        <Route path="/questions" element={<QuestionGen />} />
+        <Route path="/" element={<Index />} />
       </Routes>
     </BrowserRouter>
   );
