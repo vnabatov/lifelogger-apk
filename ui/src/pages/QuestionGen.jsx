@@ -1,12 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import {
   Grid, TextField, Button, SwipeableDrawer, RadioGroup, FormControlLabel,
-  Radio, FormLabel, CircularProgress, Divider
+  Radio, FormLabel, CircularProgress, Paper, Box
 } from '@mui/material';
+
+const getCorrectAnswersCount = (questions, answers) => {
+  let countCorrect = 0
+  for(const question of questions) {
+    if(answers[question.question] === question.correct) {
+      countCorrect+=1
+    }
+  }
+  return countCorrect
+}
 
 const QuestionGen = () => {
   const [isOpen, setOpen] = useState(false)
   const [isLoading, setLoading] = useState(false)
+  const [answers, setAnswer] = useState({})
   const [formValues, setFormValues] = useState({
     textContent: "",
     questionsCount: 10,
@@ -15,6 +26,8 @@ const QuestionGen = () => {
   })
   const [questions, setQuestions] = useState([])
   const setFormValue = (e) => setFormValues({ ...formValues, [e.target.id]: e.target.value })
+  const setAnswerValue = (e) => setAnswer({ ...answers, [e.target.getAttribute('data-questionid')]: e.target.value })
+  
   const startGeneration = () => {
     setOpen(true)
     console.log(formValues);
@@ -24,6 +37,12 @@ const QuestionGen = () => {
   const openDrawer = () => setOpen(true)
   const closeDrawer = () => setOpen(false)
 
+  const totalQuestions = questions?.length
+  const totalQuestionsAnswered = Object.keys(answers)?.length
+  const totalQuestionsAnsweredCorrectly = getCorrectAnswersCount(questions, answers)
+  const percentCorrect = Math.round(totalQuestionsAnsweredCorrectly/totalQuestions*100)
+  const passed = formValues.minCorrect <= percentCorrect && totalQuestionsAnswered === totalQuestions
+  const failed = formValues.minCorrect > percentCorrect && totalQuestionsAnswered === totalQuestions
   const getGeneratedQuestions = async () => {
     setLoading(true)
 
@@ -34,19 +53,35 @@ const QuestionGen = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body:  JSON.stringify({
-          textContent: formValues.textContent,
+        body: JSON.stringify({
+          textContent: formValues.textContent.replace(/[\r\n]/g, ' ').replace(/[^А-Яа-я0-9A-Z.,a-z ]/gi, ''),
           questionsCount: formValues.questionsCount,
           answersCount: formValues.answersCount
         }),
       });
       response = await responseRaw.json();
     } catch (e) {
-      response = {"questions": [{
-        "question":"question1", 
-        "answers":["ans1", "ans2", "ans3"], 
-        "correct": "ans4"
-      }]}
+      response = {
+        "questions": [
+          {
+            "question": "question1",
+            "answers": ["ans1", "ans2", "ans3"],
+            "correct": "ans4"
+          }, {
+            "question": "question2",
+            "answers": ["ans1", "ans2", "ans3"],
+            "correct": "ans4"
+          }, {
+            "question": "question3",
+            "answers": ["ans1", "ans2", "ans3"],
+            "correct": "ans4"
+          }, {
+            "question": "question4",
+            "answers": ["ans1", "ans2", "ans3"],
+            "correct": "ans4"
+          }
+        ]
+      }
     }
 
     setQuestions(response.questions)
@@ -72,6 +107,7 @@ const QuestionGen = () => {
                 value={formValues.textContent}
                 onChange={setFormValue}
                 rows={10}
+                inputProps={{ maxLength: 6000 }}
               />
             </Grid>
             <Grid item xs={12} sm={4}>
@@ -107,7 +143,7 @@ const QuestionGen = () => {
           onClose={closeDrawer}
           onOpen={openDrawer}
         >
-          <div style={{ width: '90%', minWidth: 1000 }}>
+          <div style={{ width: '100%', minWidth: 1000 }}>
             {isLoading ?
               <Grid container
                 spacing={0}
@@ -123,32 +159,40 @@ const QuestionGen = () => {
                   />
                 </Grid>
               </Grid>
-              : <Grid sm={10}>
-                <Grid container xs="12" spacing="0">
-                  <Grid item xs={12} sm={12}>
-                    Тест пройдён на Х %
+              : <Box sx={{ width: '100%' }}>
+                <Grid container xs="12" spacing={2} sx={{ p: '1rem' }}>
+                  <Grid item xs={12}>
+                    <Paper sx={{ transition: 'all .2s', p: '1rem', backgroundColor: passed ? 'lightgreen' : (failed ? 'lightcoral':'#fefefe'), textAlign: 'center' }}>
+                     Отвечено: {totalQuestionsAnswered}/{totalQuestions} {!failed && passed ? 'PASSED' : ''} {!passed && failed ? 'FAILED' : '' }
+                    </Paper>
                   </Grid>
+
+                  {questions?.length ? questions.map(question => {
+                    const answers = [...question.answers, question.correct]
+                    return <Grid item xs={6} sm={6}>
+                      <Paper sx={{ p: '1rem', "&:hover": {backgroundColor: '#eee'}}}>
+                        <Box sx={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{question.question}</Box>
+                        <RadioGroup
+                          aria-labelledby="demo-error-radios"
+                          name="quiz"
+                        >
+                          {answers.map(answer =>
+                            <FormControlLabel
+                              value={answer}
+                              control={<Radio inputProps={{"data-questionid":question.question}} />}
+                              label={answer}
+                              onChange={setAnswerValue}
+                            />)}
+                        </RadioGroup>
+                      </Paper>
+                    </Grid>
+                  }) : ''}
                 </Grid>
 
-                <Grid container xs="12" spacing="0">
-                  {questions?.length ? questions.map(question=> {
-                  const answers = [...question.answers, question.correct]
-                  console.log(answers)
-                 return <Grid item xs={6} sm={6} sx={{ mb: 5 }}>
-                    <FormLabel id="demo-error-radios">{question.question}</FormLabel>
-                    <RadioGroup
-                      aria-labelledby="demo-error-radios"
-                      name="quiz"
-                    >
-                      {answers.map(answer=> 
-                         <FormControlLabel value={answer} control={<Radio />} label={answer} />)}
-                    </RadioGroup>
-                  </Grid> }): '' }
-                 
 
-                </Grid>
+              </Box>
 
-              </Grid>}
+            }
           </div>
         </SwipeableDrawer>
       </Grid>
