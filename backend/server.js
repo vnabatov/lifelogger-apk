@@ -26,7 +26,7 @@ app.post('/generateQuestions', async (req, res) => {
     const response = await fetch('http://77.51.213.160:25625/questions',
     {
       method: "POST", 
-      body: req.body,
+      body: JSON.stringify(req.body),
       headers: {
         "Content-Type": "application/json",
         // 'Content-Type': 'application/x-www-form-urlencoded',
