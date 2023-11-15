@@ -25,6 +25,27 @@ app.post('/generateQuestions', async (req, res) => {
   try {
     console.log(req.body);
 
+    
+//     var post_data = JSON.stringify(req.body)
+//     var post_options = {
+//       host: '77.51.213.160',
+//       port: '25625',
+//       path: '/questions',
+//       method: 'POST',
+//       headers: {
+//           'Content-Type': 'application/json',
+//           'Content-Length': Buffer.byteLength(post_data)
+//       }
+//   };
+//   var post_req = http.request(post_options, function(res) {
+//     res.setEncoding('utf8');
+//     res.on('data', function (chunk) {
+//         console.log('Response: ' + chunk);
+//     });
+//     post_req.write(post_data);
+//     post_req.end();
+// });
+
     const response = await fetch('http://77.51.213.160:25625/questions',
     {
       method: "POST", 
