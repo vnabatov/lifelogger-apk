@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const mysql = require('mysql');
 const path = require('path');
-const fetch = require('node-fetch');
+import fetch from 'node-fetch';
 
 require('dotenv').config();
 
