@@ -12,6 +12,7 @@
   "dependencies": {
     "chartjs-adapter-moment": "^1.0.1",
     "moment": "^2.29.4",
+    "node-fetch": "^3.3.2",
     "react-chartjs-2": "^5.2.0",
     "victory": "^36.6.10"
   }
