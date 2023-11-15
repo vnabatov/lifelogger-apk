@@ -19,6 +19,28 @@ const pool = mysql.createPool({
 app.use(express.static(path.join('..','ui','build')));
 app.use(bodyParser.json());
 
+app.post('/generateQuestions', async (req, res) => {
+  try {
+    console.log(req.body);
+
+    const response = await fetch('http://77.51.213.160:25625/questions',
+    {
+      method: "POST", 
+      body: req.body,
+      headers: {
+        "Content-Type": "application/json",
+        // 'Content-Type': 'application/x-www-form-urlencoded',
+      },
+    })
+    const json = await response.json()
+
+    console.log(json);
+    res.json(json);
+  } catch (error) {
+    console.log(error.response.body);
+  }
+});
+
 app.get('/store', (req, res) => {
   const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC LIMIT 10';
   pool.query(query, (error, results) => {

@@ -32,13 +32,13 @@ const QuestionGen = () => {
       const responseRaw = await fetch('/generateQuestions', {
         method: 'POST',
         headers: {
-          Accept: 'application/json',
-          body: {
-            textContent: formValues.textContent,
-            questionsCount: formValues.questionsCount,
-            answersCount: formValues.answersCount
-          },
+          'Content-Type': 'application/json',
         },
+        body:  JSON.stringify({
+          textContent: formValues.textContent,
+          questionsCount: formValues.questionsCount,
+          answersCount: formValues.answersCount
+        }),
       });
       response = await responseRaw.json();
     } catch (e) {
