@@ -37,7 +37,7 @@ app.post('/generateQuestions', async (req, res) => {
     console.log(json);
     res.json(json);
   } catch (error) {
-    console.log(error.response.body);
+    console.log(error);
   }
 });
 
