@@ -6,6 +6,9 @@ const fetch = require('node-fetch');
 
 require('dotenv').config();
 
+const prepareString = (str, replaceSymbol='') => {
+  return str.replace(/["']/g, '').replace(/[^A-ZА-Яa-zа-я0-9: ._,]/g, replaceSymbol)
+}
 const app = express();
 
 console.log(`MYSQL_PASSWORD exists=${process.env.MYSQL_PASSWORD.length>0}`);
@@ -79,7 +82,10 @@ app.get('/store', (req, res) => {
 app.get('/store/search/:filter/:numRecords', (req, res) => {
   const { filter, numRecords = 50 } = req.params;
 
-  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+filter.replace(/[^A-ZА-Яa-zа-я0-9: ]/g, '')+'%" ORDER BY DATE DESC LIMIT '+numRecords;
+  let query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+prepareString(filter)+'%" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
+  if(filter && filter.includes(":")) {
+    query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "'+prepareString(filter)+'" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
+  }
   pool.query(query, (error, results) => {
     if (error) {
       console.error(error);
@@ -97,7 +103,7 @@ app.put('/store/:key', (req, res) => {
     res.status(400).json({ error: 'Key and value are required' });
   } else {
     const query = 'INSERT INTO keyValuePairs (`key`, `value`) VALUES (?, ?)';
-    const params = [key, value.replace(/[^0-9x,. a-zа-яА-Я]/gi,'_')];
+    const params = [key, prepareString(value)];
     pool.query(query, params, (error, results) => {
       if (error) {
         console.error(error);
