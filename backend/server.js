@@ -137,14 +137,18 @@ app.get('/keys/count', (req, res) => {
 app.get('/store/:key', (req, res) => {
   const { key } = req.params;
   const query = 'SELECT `key`, `value` FROM keyValuePairs WHERE key='+key;
-  pool.query(query, (error, results) => {
-    if (error) {
-      console.error(error);
-      res.status(500).json({ error: 'Internal server error' });
-    } else {
-      res.json(results);
-    }
-  });
+  try {
+    pool.query(query, (error, results) => {
+      if (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal server error' });
+      } else {
+        res.json(results);
+      }
+    });
+  } catch (e) {
+    console.error(e);
+  }
 });
 
 app.get('*', function(req, res) {
