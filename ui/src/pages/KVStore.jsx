@@ -232,8 +232,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       </form>
       {message && <p>{message}</p>}
       <ul>
-        {state && state.length && state.map(({ date, key, value }) => (
-          <li className="row" key={`${key}${date}${value}`} onClick={() => setExistingToForm(key, value)}>
+        {state && state.length && state.map(({ date, key, value }, ind) => (
+          <li className="row" key={`${key}${date}${value}${ind}`} onClick={() => setExistingToForm(key, value)}>
             <div className='row-date row-item'>{formatDate(date)}</div>
             <div className='row-key  row-item'>{key}</div>
             <div className='row-key  row-item'>{value}</div>
