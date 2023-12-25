@@ -64,7 +64,6 @@ const formatDate = (dateVal) => {
 const defaultNumRecords = 50
 
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
-  const [key, setKey] = useState('');
   const [state, setState] = useState([]);
   const [filterValues, setFilterValues] = useState([]);
   const [value, setValue] = useState('');
@@ -79,7 +78,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const queryClient = new QueryClient();
 
   const handleDoubleClick = () => {
-    if (key) {
+    if (filter.key) {
       mutate();
     }
   };
@@ -135,14 +134,14 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   }
 
   const { mutate } = useMutation(async () => {
-    if (!key) {
+    if (!filter.key) {
       return ''
     }
     let storeValue = value
     if (!storeValue && storeValue !== "0") {
       storeValue = "1"
     }
-    const response = await fetch(`/store/${key}`, {
+    const response = await fetch(`/store/${filter.key}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json'
@@ -154,7 +153,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   }, {
     onSuccess: (data) => {
       setMessage(data.message);
-      setKey('');
+      setFilter({ filter: filter.filter, numRecords: filter.numRecords, key:'' })
+
       setValue('');
       queryClient.invalidateQueries('keyValuePairs');
       getData(filter);
@@ -175,16 +175,14 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   };
 
   const handleStaticFilterClick = (value) => {
-    setFilter({ filter: value, numRecords: defaultNumRecords })
-    setKey(value)
+    setFilter({ filter: value, numRecords: defaultNumRecords, key: value })
   }
 
   const setFilterValue = (event) => setFilter({ filter: event.target.value, numRecords: defaultNumRecords })
 
   const setExistingToForm = (key, value) => {
-    setKey(key)
     setValue(value)
-    setFilter({ filter: key, numRecords: defaultNumRecords })
+    setFilter({ filter: key, numRecords: defaultNumRecords, key })
   }
   return (
     <div className='form-container'>
@@ -226,9 +224,9 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         </div>
 
         <div className='input-container'>
-          <input type="text" placeholder="Key" value={key} onChange={(event) => setKey(event.target.value)} />
+          <input type="text" placeholder="Key" value={filter.key} onChange={(event) => setFilter({...filter, key: event.target.value})} />
           <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
-          <button className={`${!key && 'disabled'} save-button`} type="submit">Save</button>
+          <button className={`${!filter.key && 'disabled'} save-button`} type="submit">Save</button>
         </div>
 
       </form>
