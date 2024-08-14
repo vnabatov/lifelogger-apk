@@ -1,4 +1,4 @@
-PROJECT_ROOT=/root/vnabatov.ru/
+PROJECT_ROOT=/home/day9/vnabatov.ru/
 echo "git pull"
 cd $PROJECT_ROOT && git pull
 
