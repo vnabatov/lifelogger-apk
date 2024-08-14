@@ -18,7 +18,7 @@ const pool = mysql.createPool({
   host: 'localhost',
   user: 'root',
   password: process.env.MYSQL_PASSWORD,
-  database: 'keyvaluestore',
+  database: 'lifelogger',
 });
 
 app.use(express.static(path.join('..','ui','build')));
