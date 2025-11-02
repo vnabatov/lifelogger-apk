@@ -155,7 +155,7 @@ app.delete('/store/:id', (req, res) => {
       } else {
         console.log('DELETE results:', results);
         if (results.affectedRows > 0) {
-          res.json({ message: `Deleted record with ID: ${id}` });
+          res.json({ message: `Deleted record with ID: ${id}`, deletedId: parseInt(id) });
         } else {
           res.status(404).json({ error: 'Record not found' });
         }

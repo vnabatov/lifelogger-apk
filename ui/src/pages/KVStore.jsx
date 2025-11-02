@@ -202,10 +202,14 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     });
     const data = await response.json();
     console.log('DELETE response:', data);
-    return data;
+    return { ...data, deletedId: recordToDelete.id };
   }, {
     onSuccess: (data) => {
       showToast(data.message);
+      // Immediately update the local state to remove the deleted item
+      setState(prevState => prevState.filter(item => item.id !== data.deletedId));
+      
+      // Also invalidate queries and refetch data
       queryClient.invalidateQueries('keyValuePairs');
       queryClient.invalidateQueries('keyCounts');
       getData(filter);
@@ -242,6 +246,20 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       deleteMutate(record);
     }
   }
+
+  const handleDateClick = (date, event) => {
+    event.stopPropagation(); // Prevent the row click event
+    const fullDate = new Date(date).toLocaleString('ru-RU', {
+      year: 'numeric',
+      month: 'long',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      weekday: 'long'
+    });
+    alert(`Full date: ${fullDate}`);
+  }
   return (
     <div className='form-container'>
       <form onSubmit={onSubmitTest || handleSubmit}>
@@ -253,8 +271,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
             return (
               <div className="filter-button filter-button-group"
                 key={value}
-                onClick={() => handleStaticFilterClick(value)}
-                onDoubleClick={handleDoubleClick}>
+                onClick={() => handleStaticFilterClick(value)}>
                 {value}
               </div>
             )
@@ -291,7 +308,14 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       <ul>
         {state && state.length && state.map(({ id, date, key, value }, ind) => (
           <li className="row" key={`${key}${date}${value}${ind}`} onClick={() => setExistingToForm(key, value)}>
-            <div className='row-date row-item'>{formatDate(date)}</div>
+            <div 
+              className='row-date row-item' 
+              onClick={(event) => handleDateClick(date, event)}
+              title="Click to see full date"
+              style={{ cursor: 'pointer' }}
+            >
+              {formatDate(date)}
+            </div>
             <div className='row-key row-item'>{key}</div>
             <div className='row-value row-item'>{value}</div>
             <button 

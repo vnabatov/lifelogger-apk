@@ -63,7 +63,7 @@ ul {
 
 .row {
   display: grid;
-  grid-template-columns: auto 1fr 1fr auto;
+  grid-template-columns: 120px 1fr 1fr auto;
   align-items: center;
   gap: 8px;
   padding: 12px 8px;
@@ -83,6 +83,9 @@ ul {
 .row-date {
   font-size: 0.9rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 120px;
 }
 
 .row-key {
