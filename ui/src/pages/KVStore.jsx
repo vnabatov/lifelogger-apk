@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useMutation } from 'react-query';
 import Chart from 'chart.js/auto';
 import { Line } from "react-chartjs-2";
@@ -11,28 +11,63 @@ const chartOptions = {
     x: {
       type: 'time',
       ticks: {
-        source: 'data'
+        source: 'auto',
+        maxRotation: 45,
+        minRotation: 45,
+        maxTicksLimit: 6,
+        autoSkip: true,
+        autoSkipPadding: 10,
+        includeBounds: false,
+        font: {
+          size: 10
+        }
       },
       time: {
+        unit: 'day',
         displayFormats: {
-          quarter: 'DD MMM HH:mm',
-          day: 'DD MMM HH:mm',
-          second: 'DD MMM HH:mm',
-          minute: 'DD MMM HH:mm',
-          month: 'DD MMM HH:mm',
+          millisecond: 'HH:mm:ss',
+          second: 'HH:mm:ss',
+          minute: 'HH:mm',
+          hour: 'DD MMM HH:mm',
+          day: 'DD MMM',
+          week: 'DD MMM',
+          month: 'MMM YYYY',
+          quarter: 'MMM YYYY',
+          year: 'YYYY'
         },
+        tooltipFormat: 'DD MMM YYYY HH:mm'
       },
       adapters: {
         date: {
           locale: 'enUS',
         },
       },
+    },
+    y: {
+      beginAtZero: true,
+      ticks: {
+        font: {
+          size: 10
+        }
+      }
     }
   },
   plugins: {
-    legend: { display: false },
+    legend: { 
+      display: false 
+    },
+    tooltip: {
+      mode: 'index',
+      intersect: false,
+    }
   },
-
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: {
+    mode: 'nearest',
+    axis: 'x',
+    intersect: false
+  }
 }
 export const useGetWithFilter = (filter) => {
   return useQuery('keyValuePairs', async () => {
@@ -61,7 +96,7 @@ const formatDate = (dateVal) => {
   return (new Date(dateVal)).toLocaleDateString('ru-RU', options)
 }
 
-const defaultNumRecords = 10
+const defaultNumRecords = 50
 
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [state, setState] = useState([]);
@@ -69,13 +104,18 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [groupFilterValues, setGroupFilterValues] = useState([]);
   const [value, setValue] = useState('');
   const [toast, setToast] = useState({ message: '', type: '', show: false });
-  const [showAll, setShowAll] = useState(false);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [filter, setFilter] = useState({
     filter: '',
     numRecords: defaultNumRecords
   });
   const [chartData, setChartData] = useState(null);
+  const [exportVisible, setExportVisible] = useState(false);
+  const [datePeriod, setDatePeriod] = useState('all');
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
+
+  const keyInputRef = useRef(null);
+  const paginationRef = useRef(null);
 
   const keyCountsQuery = useGetKeyCounts();
   const queryClient = new QueryClient();
@@ -128,14 +168,79 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   }, [keyCountsQuery.data]);
 
 
-  async function getData(filter, page = 1) {
+  const getData = useCallback(async (filter, page = 1) => {
     let response;
-    const showAllParam = showAll ? 'true' : 'false';
+    const showAllParam = 'true'; // Always show all data
+    
+    // Get date period parameters inline
+    const now = new Date();
+    const todayString = now.getFullYear() + '-' + 
+                       String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                       String(now.getDate()).padStart(2, '0');
+    
+    let dateParams = null;
+    switch (datePeriod) {
+      case 'today':
+        dateParams = {
+          from: todayString,
+          to: todayString
+        };
+        console.log('Today date params:', dateParams);
+        break;
+      case 'week':
+        const weekAgo = new Date(now);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        const weekAgoString = weekAgo.getFullYear() + '-' + 
+                             String(weekAgo.getMonth() + 1).padStart(2, '0') + '-' + 
+                             String(weekAgo.getDate()).padStart(2, '0');
+        dateParams = {
+          from: weekAgoString,
+          to: todayString
+        };
+        console.log('Week date params:', dateParams);
+        break;
+      case 'month':
+        const monthAgo = new Date(now);
+        monthAgo.setMonth(monthAgo.getMonth() - 1);
+        const monthAgoString = monthAgo.getFullYear() + '-' + 
+                              String(monthAgo.getMonth() + 1).padStart(2, '0') + '-' + 
+                              String(monthAgo.getDate()).padStart(2, '0');
+        dateParams = {
+          from: monthAgoString,
+          to: todayString
+        };
+        console.log('Month date params:', dateParams);
+        break;
+      case 'custom':
+        if (dateRange.from && dateRange.to) {
+          dateParams = {
+            from: dateRange.from,
+            to: dateRange.to
+          };
+        }
+        break;
+      case 'all':
+      default:
+        dateParams = null;
+        break;
+    }
+    
+    // Build URL with date filtering
+    let params = new URLSearchParams();
+    params.append('page', page.toString());
+    params.append('showAll', showAllParam);
+    
+    if (dateParams) {
+      params.append('dateFrom', dateParams.from);
+      params.append('dateTo', dateParams.to);
+    }
     
     if (filter && filter.filter && filter.filter.length) {
-      response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}?page=${page}&showAll=${showAllParam}`);
+      params.append('limit', filter.numRecords.toString());
+      response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}?${params.toString()}`);
     } else {
-      response = await fetch(`/store?page=${page}&limit=${filter.numRecords}&showAll=${showAllParam}`);
+      params.append('limit', filter.numRecords.toString());
+      response = await fetch(`/store?${params.toString()}`);
     }
 
     const responseData = await response.json();
@@ -167,7 +272,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       setPagination({ page: 1, totalPages: 1, total: 0 });
       setChartData(null);
     }
-  }
+  }, [datePeriod, dateRange]);
 
   const { mutate } = useMutation(async () => {
     if (!filter.key) {
@@ -194,7 +299,14 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       setValue('');
       queryClient.invalidateQueries('keyValuePairs');
       queryClient.invalidateQueries('keyCounts');
-      getData(filter);
+      getData(filter, pagination.page);
+      
+      // Focus the key input field after successful save
+      setTimeout(() => {
+        if (keyInputRef.current) {
+          keyInputRef.current.focus();
+        }
+      }, 100);
     },
     onError: (error) => {
       console.error(error);
@@ -225,7 +337,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       // Also invalidate queries and refetch data
       queryClient.invalidateQueries('keyValuePairs');
       queryClient.invalidateQueries('keyCounts');
-      getData(filter);
+      getData(filter, pagination.page);
     },
     onError: (error) => {
       console.error(error);
@@ -234,8 +346,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   });
 
   useEffect(() => {
-    getData(filter)
-  }, [filter])
+    getData(filter, pagination.page);
+  }, [getData, filter, pagination.page]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -243,10 +355,28 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   };
 
   const handleStaticFilterClick = (value) => {
+    setPagination({ page: 1, totalPages: 1, total: 0 }); // Reset pagination
     setFilter({ filter: value, numRecords: defaultNumRecords, key: value })
   }
 
-  const setFilterValue = (event) => setFilter({ filter: event.target.value, numRecords: defaultNumRecords })
+  const setFilterValue = (event) => {
+    setPagination({ page: 1, totalPages: 1, total: 0 }); // Reset pagination
+    setFilter({ filter: event.target.value, numRecords: defaultNumRecords })
+  }
+
+  const handlePageChange = (newPage) => {
+    setPagination(prev => ({ ...prev, page: newPage }));
+    
+    // Scroll to pagination section after a short delay to allow data to load
+    setTimeout(() => {
+      if (paginationRef.current) {
+        paginationRef.current.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'center' 
+        });
+      }
+    }, 100);
+  }
 
   const setExistingToForm = (key, value) => {
     setValue(value)
@@ -273,6 +403,158 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     });
     alert(`Full date: ${fullDate}`);
   }
+
+  const exportToCSV = (data, filename) => {
+    if (!data || data.length === 0) {
+      showToast('No data to export', 'error');
+      return;
+    }
+    
+    const csvContent = [
+      ['Date', 'Key', 'Value'], // Header row
+      ...data.map(row => [
+        row.date ? new Date(row.date).toLocaleString('ru-RU') : '',
+        row.key || '',
+        row.value || ''
+      ])
+    ].map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  const handleExportAll = async () => {
+    try {
+      showToast('Exporting all data...', 'info');
+      
+      // Export ALL data - ignore all filters, date filters, and search terms
+      let params = new URLSearchParams();
+      params.append('limit', '9999999'); // Get all records
+      params.append('showAll', 'true'); // This tells backend to ignore default 1-month filter
+      
+      // Always use the base endpoint to get ALL data regardless of any filters
+      const url = `/store?${params.toString()}`;
+      
+      const response = await fetch(url);
+      const responseData = await response.json();
+      const allData = responseData.data || responseData;
+      
+      if (allData && allData.length) {
+        const filename = `lifelogger_all_data_${new Date().toISOString().split('T')[0]}.csv`;
+        exportToCSV(allData, filename);
+        showToast(`Exported ${allData.length} records to ${filename}`, 'success');
+      } else {
+        showToast('No data to export', 'error');
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      showToast('Error exporting data', 'error');
+    }
+  }
+
+  const handleExportFiltered = async () => {
+    try {
+      showToast('Exporting filtered data...', 'info');
+      
+      // Get date period parameters inline
+      const now = new Date();
+      const todayString = now.getFullYear() + '-' + 
+                         String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(now.getDate()).padStart(2, '0');
+      
+      let dateParams = null;
+      switch (datePeriod) {
+        case 'today':
+          dateParams = {
+            from: todayString,
+            to: todayString
+          };
+          break;
+        case 'week':
+          const weekAgo = new Date(now);
+          weekAgo.setDate(weekAgo.getDate() - 7);
+          const weekAgoString = weekAgo.getFullYear() + '-' + 
+                               String(weekAgo.getMonth() + 1).padStart(2, '0') + '-' + 
+                               String(weekAgo.getDate()).padStart(2, '0');
+          dateParams = {
+            from: weekAgoString,
+            to: todayString
+          };
+          break;
+        case 'month':
+          const monthAgo = new Date(now);
+          monthAgo.setMonth(monthAgo.getMonth() - 1);
+          const monthAgoString = monthAgo.getFullYear() + '-' + 
+                                String(monthAgo.getMonth() + 1).padStart(2, '0') + '-' + 
+                                String(monthAgo.getDate()).padStart(2, '0');
+          dateParams = {
+            from: monthAgoString,
+            to: todayString
+          };
+          break;
+        case 'custom':
+          if (dateRange.from && dateRange.to) {
+            const fromDate = new Date(dateRange.from);
+            const toDate = new Date(dateRange.to);
+            const fromString = fromDate.getFullYear() + '-' + 
+                              String(fromDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                              String(fromDate.getDate()).padStart(2, '0');
+            const toString = toDate.getFullYear() + '-' + 
+                           String(toDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(toDate.getDate()).padStart(2, '0');
+            dateParams = {
+              from: fromString,
+              to: toString
+            };
+          }
+          break;
+        case 'all':
+        default:
+          dateParams = null;
+          break;
+      }
+      
+      // Build URL with date filtering - get ALL matching records
+      let params = new URLSearchParams();
+      params.append('limit', '9999999'); // Get all records
+      params.append('showAll', 'true');
+      
+      if (dateParams) {
+        params.append('dateFrom', dateParams.from);
+        params.append('dateTo', dateParams.to);
+      }
+      
+      let response;
+      if (filter && filter.filter && filter.filter.length) {
+        response = await fetch(`/store/search/${filter.filter}/9999999?${params.toString()}`);
+      } else {
+        response = await fetch(`/store?${params.toString()}`);
+      }
+      
+      const responseData = await response.json();
+      const filteredData = responseData.data || responseData;
+      
+      if (filteredData && filteredData.length) {
+        const periodLabel = datePeriod === 'all' ? 'all' : datePeriod;
+        const filterLabel = filter && filter.filter ? `_${filter.filter}` : '';
+        const filename = `lifelogger_filtered${filterLabel}_${periodLabel}_${new Date().toISOString().split('T')[0]}.csv`;
+        exportToCSV(filteredData, filename);
+        showToast(`Exported ${filteredData.length} filtered records to ${filename}`, 'success');
+      } else {
+        showToast('No filtered data to export', 'error');
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      showToast('Error exporting filtered data', 'error');
+    }
+  }
   return (
     <div className='form-container'>
       <form onSubmit={onSubmitTest || handleSubmit}>
@@ -281,8 +563,12 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         <div className='filter-button-container-group'>
           <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
           {groupFilterValues.map((value) => {
+            const isActive = filter && filter.filter && (
+              filter.filter === value || 
+              filter.filter.startsWith(value + ':')
+            );
             return (
-              <div className="filter-button filter-button-group"
+              <div className={`filter-button filter-button-group ${isActive ? 'active' : ''}`}
                 key={value}
                 onClick={() => handleStaticFilterClick(value)}>
                 {value}
@@ -296,11 +582,12 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           {filterValues.map((value, index) => {
             console.log(value, filter)
             if (filter && filter.filter && filter.filter.length && !value.includes(filter.filter)) {
-              return ""
+              return null
             }
 
+            const isActive = filter && filter.filter && filter.filter === value;
             return (
-              <div className="filter-button"
+              <div className={`filter-button ${isActive ? 'active' : ''}`}
                 key={value}
                 onClick={() => handleStaticFilterClick(value)}
                 onDoubleClick={handleDoubleClick}>
@@ -312,14 +599,22 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         </div>
 
         <div className='input-container'>
-          <input type="text" placeholder="Key" value={filter.key} onChange={(event) => setFilter({...filter, key: event.target.value})} />
+          <input 
+            ref={keyInputRef}
+            type="text" 
+            placeholder="Key" 
+            value={filter.key} 
+            onChange={(event) => setFilter({...filter, key: event.target.value})} 
+            autoFocus 
+          />
           <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
           <button className={`${!filter.key && 'disabled'} save-button`} type="submit">Save</button>
         </div>
 
       </form>
+      
       <ul>
-        {state && state.length && state.map(({ id, date, key, value }, ind) => (
+        {state && state.length > 0 && state.map(({ id, date, key, value }, ind) => (
           <li className="row" key={`${key}${date}${value}${ind}`} onClick={() => setExistingToForm(key, value)}>
             <div 
               className='row-date row-item' 
@@ -341,12 +636,141 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           </li>
         ))}
       </ul>
-      {state.length === filter.numRecords &&
-        <button
-          onClick={() => setFilter({ filter: filter.filter, numRecords: filter.numRecords + 10 })}><span>More</span></button>
-      }
+      
+      {/* Pagination Controls */}
+      {pagination.totalPages > 1 && (
+        <div className="pagination-container" ref={paginationRef}>
+          <button 
+            className="pagination-btn" 
+            onClick={() => handlePageChange(1)}
+            disabled={pagination.page === 1}
+          >
+            First
+          </button>
+          <button 
+            className="pagination-btn" 
+            onClick={() => handlePageChange(pagination.page - 1)}
+            disabled={pagination.page === 1}
+          >
+            Previous
+          </button>
+          <span className="pagination-info">
+            Page {pagination.page} of {pagination.totalPages}
+          </span>
+          <button 
+            className="pagination-btn" 
+            onClick={() => handlePageChange(pagination.page + 1)}
+            disabled={pagination.page === pagination.totalPages}
+          >
+            Next
+          </button>
+          <button 
+            className="pagination-btn" 
+            onClick={() => handlePageChange(pagination.totalPages)}
+            disabled={pagination.page === pagination.totalPages}
+          >
+            Last
+          </button>
+        </div>
+      )}
+      
+      {/* Record Count Info */}
+      <div className="controls-container">
+        <div className="pagination-info">
+          {pagination.total === 0 ? 'No data' : `Showing ${state.length} of ${pagination.total} records`}
+        </div>
+      </div>
+      
       <div className='chart'>
         {chartData && <Line data={chartData} options={chartOptions} />}
+      </div>
+      
+      {/* Collapsible Export Section at Bottom */}
+      <div className="export-section">
+        <button 
+          className="export-toggle-button"
+          onClick={() => setExportVisible(!exportVisible)}
+        >
+          {exportVisible ? '▲ Hide Export Options' : '▼ Show Export Options'}
+        </button>
+        
+        {exportVisible && (
+          <div className="export-controls">
+            {/* Date Period Selector */}
+            <div className="date-period-section">
+              <h4>Date Period</h4>
+              <div className="date-period-buttons">
+                <button 
+                  className={`period-button ${datePeriod === 'all' ? 'active' : ''}`}
+                  onClick={() => setDatePeriod('all')}
+                >
+                  All
+                </button>
+                <button 
+                  className={`period-button ${datePeriod === 'today' ? 'active' : ''}`}
+                  onClick={() => setDatePeriod('today')}
+                >
+                  Today
+                </button>
+                <button 
+                  className={`period-button ${datePeriod === 'week' ? 'active' : ''}`}
+                  onClick={() => setDatePeriod('week')}
+                >
+                  Last Week
+                </button>
+                <button 
+                  className={`period-button ${datePeriod === 'month' ? 'active' : ''}`}
+                  onClick={() => setDatePeriod('month')}
+                >
+                  Last Month
+                </button>
+                <button 
+                  className={`period-button ${datePeriod === 'custom' ? 'active' : ''}`}
+                  onClick={() => setDatePeriod('custom')}
+                >
+                  Custom Range
+                </button>
+              </div>
+              
+              {/* Custom Date Range Fields */}
+              {datePeriod === 'custom' && (
+                <div className="date-range-inputs">
+                  <input 
+                    type="date" 
+                    placeholder="From"
+                    value={dateRange.from}
+                    onChange={(e) => setDateRange(prev => ({ ...prev, from: e.target.value }))}
+                  />
+                  <input 
+                    type="date" 
+                    placeholder="To"
+                    value={dateRange.to}
+                    onChange={(e) => setDateRange(prev => ({ ...prev, to: e.target.value }))}
+                  />
+                </div>
+              )}
+            </div>
+            
+            {/* Export Buttons */}
+            <div className="export-buttons">
+              <button 
+                className="export-button export-all" 
+                onClick={handleExportAll}
+                title="Export all data as CSV"
+              >
+                Export All Data (CSV)
+              </button>
+              <button 
+                className="export-button export-filtered" 
+                onClick={handleExportFiltered}
+                disabled={!state || state.length === 0}
+                title="Export only currently filtered data as CSV"
+              >
+                Export Filtered Data (CSV)
+              </button>
+            </div>
+          </div>
+        )}
       </div>
       
       {/* Toast notification */}

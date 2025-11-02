@@ -14,30 +14,94 @@ html {
   margin: 0 auto;
   background-color: #fff;
   padding: 10px;
+  position: relative;
+  z-index: 1;
+  overflow: visible;
 }
 
 form {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  position: relative;
+  z-index: 5;
+  overflow: visible;
 }
 
 input {
   margin-bottom: 1rem;
   padding: 12px 16px;
   font-size: 1rem;
-  border: 1px solid #ddd;
-  border-radius: 3px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   color: #333;
   width: 100%;
   box-sizing: border-box;
   min-height: 44px; /* Minimum touch target size */
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+}
+
+input:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  border-color: #6cb2eb;
+  z-index: 20;
 }
 
 input:focus {
   outline: none;
-  box-shadow: 0 0 0 2px #6cb2eb;
+  box-shadow: 0 0 0 3px rgba(108, 178, 235, 0.3), 0 8px 25px rgba(0, 0, 0, 0.15);
+  border-color: #6cb2eb;
+  transform: translateY(-2px);
+  z-index: 30;
+  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+}
+
+.material-input__input {
+  position: relative;
+  z-index: 15;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.material-input__input::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(108, 178, 235, 0.1), transparent);
+  transition: left 0.6s;
+}
+
+.material-input__input:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(108, 178, 235, 0.2);
+  border-color: #6cb2eb;
+  z-index: 25;
+  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+}
+
+.material-input__input:hover::before {
+  left: 100%;
+}
+
+.material-input__input:focus {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 4px rgba(108, 178, 235, 0.25), 0 15px 35px rgba(108, 178, 235, 0.3);
+  border-color: #4d91c3;
+  z-index: 35;
+  background: linear-gradient(135deg, #ffffff 0%, #e8f4fd 100%);
 }
 
 button {
@@ -96,8 +160,8 @@ ul {
 }
 
 .delete-button {
-  background-color: #888888;
-  color: white;
+  background-color: #d3d3d3;
+  color: #666;
   border: none;
   border-radius: 50%;
   width: 32px;
@@ -115,7 +179,7 @@ ul {
 }
 
 .delete-button:hover {
-  background-color: #aaaaaa;
+  background-color: #ccc;
 }
 
 
@@ -135,8 +199,12 @@ button[type="submit"]:hover {
   justify-content: left;
   height: 180px; /* Set the desired fixed height */
   overflow-y: auto; /* Enable vertical scroll */
+  overflow-x: visible; /* Allow horizontal overflow for hover effects */
   margin-bottom: 1rem;
   gap: 5px;
+  position: relative;
+  z-index: 15;
+  padding: 5px 0;
 }
 .filter-button-container-group {
   display: flex;
@@ -145,6 +213,10 @@ button[type="submit"]:hover {
   justify-content: left;
   gap: 5px;
   margin-bottom: 1rem;
+  position: relative;
+  z-index: 15;
+  padding: 5px 0;
+  overflow: visible;
 }
 
 .filter-button {
@@ -155,88 +227,161 @@ button[type="submit"]:hover {
   min-width: 44px; /* Minimum touch target */
   min-height: 44px;
   margin: 0;
-  background-image: linear-gradient(to bottom, #3f51b5, #6074e4);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   padding: 8px;
   font-weight: bold;
   border: none;
-  border-radius: 10px;
+  border-radius: 12px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: normal;
   word-wrap: break-word;
-  transition: transform 0.3s ease;
+  transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
   cursor: pointer;
   font-size: 0.85rem;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  transform: translateY(0);
+  z-index: 20;
 }
 
 .filter-button::before {
-  /* Create a pseudo-element for the hover effect */
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.1);
+  background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 100%);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.filter-button:active {
-  transform: rotateZ(6deg); /* or any other rotation value you want */
+.filter-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+  z-index: 50;
 }
 
-
 .filter-button:hover::before {
-  /* Show the pseudo-element on hover */
   opacity: 1;
+}
+
+.filter-button:active {
+  transform: translateY(-1px) scale(0.98);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+  z-index: 50;
+}
+
+.filter-button.active {
+  background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(243, 156, 18, 0.4);
+  transform: translateY(-2px);
+}
+
+.filter-button.active:hover {
+  background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+  box-shadow: 0 8px 25px rgba(243, 156, 18, 0.5);
 }
 
 
 .filter-button-empty {
-  background-image: linear-gradient(to bottom, #d43df6, #cf72e4);
+  background: linear-gradient(135deg, #ff6b9d 0%, #c44569 100%);
+  box-shadow: 0 4px 15px rgba(255, 107, 157, 0.3);
+  z-index: 20;
+}
+
+.filter-button-empty:hover {
+  background: linear-gradient(135deg, #ff5a8a 0%, #b73e56 100%);
+  box-shadow: 0 8px 25px rgba(255, 107, 157, 0.4);
+  z-index: 50;
 }
 
 .filter-button-group {
-  background-image: linear-gradient(to bottom, #7f38e3, #864fd4);
+  background: linear-gradient(135deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
+  color: #ecf0f1;
+  box-shadow: 0 4px 15px rgba(44, 62, 80, 0.3);
+  z-index: 20;
+}
+
+.filter-button-group:hover {
+  background: linear-gradient(135deg, #34495e 0%, #2c3e50 50%, #1a252f 100%);
+  box-shadow: 0 8px 25px rgba(44, 62, 80, 0.4);
+  z-index: 50;
+}
+
+.filter-button-group.active {
+  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+  transform: translateY(-2px);
+}
+
+.filter-button-group.active:hover {
+  background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);
+  box-shadow: 0 8px 25px rgba(231, 76, 60, 0.5);
 }
 
 .save-button {
-  background-color: #ADD8E6;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   font-weight: bold;
   border: none;
   font-size: 1rem;
-  border-radius: 5px;
+  border-radius: 8px;
   width: 100%;
   text-transform: uppercase;
+  letter-spacing: 1px;
   position: relative;
   overflow: hidden;
-  position: relative;
-  overflow: hidden;
-  background-image: linear-gradient(to right, #ff6b6b, #ff8e53);
   transition: all 0.3s ease;
   margin-bottom: 1rem;
-  background-size: 200% 200%;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  transform: translateY(0);
 }
 
-.save-button:hover {
-  background-position: 100% 100%;
-  background-color: #ff4e50;
+.save-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transition: left 0.6s;
 }
-.save-button.disabled:hover  {
-  background-size: 200% 200% !important;
+
+.save-button:hover:not(.disabled) {
+  background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.save-button:hover:not(.disabled)::before {
+  left: 100%;
+}
+
+.save-button:active:not(.disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
 }
 
 .save-button.disabled {
-  background-image: linear-gradient(to bottom, #ccc, #bbb);
+  background: linear-gradient(135deg, #ccc 0%, #bbb 100%);
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.save-button.disabled {
-  opacity: 0.5;
+.save-button.disabled:hover {
+  background: linear-gradient(135deg, #ccc 0%, #bbb 100%);
+  transform: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .save-button span {
@@ -246,6 +391,12 @@ button[type="submit"]:hover {
 
 .chart {
   margin-top: 10px;
+  height: 350px;
+  position: relative;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border-radius: 8px;
+  padding: 15px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .toast {
@@ -260,6 +411,7 @@ button[type="submit"]:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   z-index: 1000;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.3s ease-in-out;
   max-width: 90%;
   text-align: center;
@@ -267,6 +419,7 @@ button[type="submit"]:hover {
 
 .toast.show {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .toast.success {
@@ -284,12 +437,251 @@ button[type="submit"]:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  position: relative;
+  z-index: 10;
+  margin-top: 1rem;
 }
 .input-container input, 
 .input-container button
 {
   width: 30%;
   min-width: 0; /* Allow shrinking */
+}
+
+.controls-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1rem 0;
+  padding: 0.5rem;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.toggle-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.toggle-text {
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 1rem 0;
+  padding: 1rem;
+}
+
+.pagination-btn {
+  padding: 8px 16px;
+  border: 1px solid #ddd;
+  background-color: white;
+  color: #333;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  min-height: auto;
+  width: auto;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background-color: #f0f0f0;
+}
+
+.pagination-btn:disabled {
+  background-color: #f9f9f9;
+  color: #ccc;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  font-size: 0.9rem;
+  color: #666;
+  margin: 0 8px;
+}
+
+.export-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 1rem 0;
+  padding: 1rem;
+}
+
+.export-button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 44px;
+  width: auto;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.export-all {
+  background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3);
+}
+
+.export-all:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5a6268 0%, #3d4246 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
+}
+
+.export-shown {
+  background: linear-gradient(135deg, #868e96 0%, #6c757d 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(134, 142, 150, 0.3);
+}
+
+.export-shown:hover:not(:disabled) {
+  background: linear-gradient(135deg, #748086 0%, #5a6268 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(134, 142, 150, 0.4);
+}
+
+.export-button:disabled {
+  background: linear-gradient(135deg, #ccc 0%, #bbb 100%);
+  color: #888;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.toast.info {
+  background-color: #2196f3;
+}
+
+.export-section {
+  margin-top: 2rem;
+  border-top: 2px solid #e9ecef;
+  padding-top: 1rem;
+}
+
+.export-toggle-button {
+  width: 100%;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 1rem;
+}
+
+.export-toggle-button:hover {
+  background: linear-gradient(135deg, #5a6268 0%, #3d4246 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+}
+
+.export-controls {
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e9ecef;
+}
+
+.date-period-section h4 {
+  margin: 0 0 1rem 0;
+  color: #495057;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.date-period-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.period-button {
+  padding: 8px 16px;
+  border: 2px solid #dee2e6;
+  background: white;
+  color: #495057;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  font-weight: 500;
+  min-height: 44px;
+  width: auto;
+}
+
+.period-button:hover {
+  border-color: #6cb2eb;
+  background: #f8f9fa;
+  transform: translateY(-1px);
+}
+
+.period-button.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: #667eea;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.date-range-inputs {
+  display: flex;
+  gap: 12px;
+  margin-top: 1rem;
+  align-items: center;
+}
+
+.date-range-inputs input[type="date"] {
+  flex: 1;
+  padding: 10px 12px;
+  border: 2px solid #dee2e6;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease;
+}
+
+.date-range-inputs input[type="date"]:focus {
+  border-color: #6cb2eb;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(108, 178, 235, 0.1);
+}
+
+.export-buttons {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e9ecef;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.export-filtered {
+  background: linear-gradient(135deg, #868e96 0%, #6c757d 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(134, 142, 150, 0.3);
+}
+
+.export-filtered:hover:not(:disabled) {
+  background: linear-gradient(135deg, #748086 0%, #5a6268 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(134, 142, 150, 0.4);
 }
 
 /* Mobile-specific styles */
@@ -313,6 +705,15 @@ button[type="submit"]:hover {
     width: calc(50% - 2.5px);
     height: 60px;
     font-size: 0.8rem;
+    border-radius: 10px;
+  }
+  
+  .filter-button:hover {
+    transform: translateY(-2px);
+  }
+  
+  .filter-button:active {
+    transform: translateY(0) scale(0.96);
   }
   
   .filter-button-container {
@@ -355,12 +756,70 @@ button[type="submit"]:hover {
   
   .chart {
     margin-top: 15px;
+    height: 300px;
+    padding: 10px;
   }
   
   .toast {
     bottom: 15px;
     padding: 16px 20px;
     font-size: 1rem;
+  }
+  
+  .controls-container {
+    flex-direction: column;
+    gap: 12px;
+    text-align: center;
+  }
+  
+  .pagination-container {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .pagination-btn {
+    padding: 12px 16px;
+    min-height: 44px;
+  }
+  
+  .export-container {
+    flex-direction: column;
+    gap: 12px;
+    padding: 0.5rem;
+  }
+  
+  .export-button {
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 1rem;
+  }
+  
+  .export-section {
+    margin-top: 1rem;
+  }
+  
+  .export-controls {
+    padding: 1rem;
+  }
+  
+  .date-period-buttons {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .period-button {
+    width: 100%;
+    padding: 12px 16px;
+  }
+  
+  .date-range-inputs {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .export-buttons {
+    flex-direction: column;
+    gap: 12px;
   }
 }
 
@@ -370,6 +829,15 @@ button[type="submit"]:hover {
     height: 50px;
     font-size: 0.75rem;
     padding: 4px;
+    border-radius: 8px;
+  }
+  
+  .filter-button:hover {
+    transform: translateY(-1px);
+  }
+  
+  .filter-button:active {
+    transform: translateY(0) scale(0.95);
   }
   
   .row {

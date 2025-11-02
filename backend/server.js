@@ -1,6 +1,6 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-const mysql = require('mysql2');
+const mysql = require('mysql');
 const path = require('path');
 const fetch = require('node-fetch');
 
@@ -71,41 +71,68 @@ const pool = mysql.createPool({
     });
 
 app.get('/store', (req, res) => {
-  const { page = 1, limit = 10, showAll = 'false' } = req.query;
-  const offset = (page - 1) * limit;
+  const { page = 1, limit = 10, showAll = 'false', dateFrom, dateTo } = req.query;
+  const offset = (page - 1) * parseInt(limit);
+  const limitNum = parseInt(limit);
+  
+  console.log('Store endpoint params:', { page, limit, showAll, dateFrom, dateTo });
   
   let whereClause = '';
+  let queryParams = [];
+  
   if (showAll !== 'true') {
     // Show only last month's data
     whereClause = 'WHERE date >= DATE_SUB(NOW(), INTERVAL 1 MONTH)';
+  } else if (dateFrom && dateTo) {
+    // Custom date range
+    console.log('Using date range filter:', dateFrom, 'to', dateTo);
+    whereClause = 'WHERE DATE(date) >= ? AND DATE(date) <= ?';
+    queryParams.push(dateFrom, dateTo);
+  } else if (dateFrom) {
+    // From date only
+    whereClause = 'WHERE DATE(date) >= ?';
+    queryParams.push(dateFrom);
+  } else if (dateTo) {
+    // To date only
+    whereClause = 'WHERE DATE(date) <= ?';
+    queryParams.push(dateTo);
   }
   
-  const query = `SELECT \`id\`, \`date\`, \`key\`, \`value\` FROM keyValuePairs ${whereClause} ORDER BY DATE DESC LIMIT ${limit} OFFSET ${offset}`;
+  const query = `SELECT \`id\`, \`date\`, \`key\`, \`value\` FROM keyValuePairs ${whereClause} ORDER BY DATE DESC LIMIT ? OFFSET ?`;
   const countQuery = `SELECT COUNT(*) as total FROM keyValuePairs ${whereClause}`;
   
-  // Get total count
-  pool.query(countQuery, (countError, countResults) => {
+  // Add pagination parameters
+  queryParams.push(limitNum, offset);
+  
+  console.log('Store query:', query, 'params:', queryParams);
+  console.log('Count query:', countQuery);
+  
+  // Get total count (without pagination params)
+  const countParams = queryParams.slice(0, -2); // Remove limit and offset for count
+  pool.query(countQuery, countParams, (countError, countResults) => {
     if (countError) {
-      console.error(countError);
+      console.error('Count query error:', countError);
       res.status(500).json({ error: 'Internal server error' });
       return;
     }
     
     const total = countResults[0].total;
+    console.log('Total records:', total);
     
     // Get paginated data
-    pool.query(query, (error, results) => {
+    pool.query(query, queryParams, (error, results) => {
       if (error) {
-        console.error(error);
+        console.error('Data query error:', error);
         res.status(500).json({ error: 'Internal server error' });
       } else {
+        console.log('Returned records:', results.length);
         res.json({
           data: results,
           pagination: {
             page: parseInt(page),
-            limit: parseInt(limit),
+            limit: limitNum,
             total: total,
-            totalPages: Math.ceil(total / limit)
+            totalPages: Math.ceil(total / limitNum)
           }
         });
       }
@@ -115,42 +142,80 @@ app.get('/store', (req, res) => {
 
 app.get('/store/search/:filter/:numRecords', (req, res) => {
   const { filter, numRecords = 50 } = req.params;
-  const { page = 1, showAll = 'false' } = req.query;
+  const { page = 1, showAll = 'false', dateFrom, dateTo } = req.query;
   const limit = parseInt(numRecords);
   const offset = (page - 1) * limit;
 
-  let baseQuery = '';
-  let whereClause = '';
+  console.log('Search endpoint params:', { filter, numRecords, page, showAll, dateFrom, dateTo });
+
+  let baseWhere = '';
+  let dateWhere = '';
+  let fullWhere = '';
+  let queryParams = [];
   
   if(filter && filter.includes(":")) {
-    baseQuery = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "'+prepareString(filter)+'"';
+    baseWhere = '`key` LIKE ?';
   } else {
-    baseQuery = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+prepareString(filter)+'%"';
+    baseWhere = '`key` LIKE ?';
   }
+  
+  const filterParam = filter && filter.includes(":") ? prepareString(filter) : `%${prepareString(filter)}%`;
+  queryParams.push(filterParam);
   
   if (showAll !== 'true') {
-    whereClause = ' AND date >= DATE_SUB(NOW(), INTERVAL 1 MONTH)';
+    dateWhere = 'date >= DATE_SUB(NOW(), INTERVAL 1 MONTH)';
+  } else if (dateFrom && dateTo) {
+    // Custom date range
+    console.log('Using date range filter in search:', dateFrom, 'to', dateTo);
+    dateWhere = 'DATE(date) >= ? AND DATE(date) <= ?';
+    queryParams.push(dateFrom, dateTo);
+  } else if (dateFrom) {
+    // From date only
+    dateWhere = 'DATE(date) >= ?';
+    queryParams.push(dateFrom);
+  } else if (dateTo) {
+    // To date only
+    dateWhere = 'DATE(date) <= ?';
+    queryParams.push(dateTo);
   }
   
-  const query = `${baseQuery}${whereClause} ORDER BY DATE DESC LIMIT ${limit} OFFSET ${offset}`;
-  const countQuery = `SELECT COUNT(*) as total FROM keyValuePairs WHERE ${filter && filter.includes(":") ? '`key` LIKE "'+prepareString(filter)+'"' : '`key` LIKE "%'+prepareString(filter)+'%"'}${whereClause}`;
+  if (baseWhere && dateWhere) {
+    fullWhere = `WHERE ${baseWhere} AND ${dateWhere}`;
+  } else if (baseWhere) {
+    fullWhere = `WHERE ${baseWhere}`;
+  } else if (dateWhere) {
+    fullWhere = `WHERE ${dateWhere}`;
+  }
   
-  // Get total count
-  pool.query(countQuery, (countError, countResults) => {
+  const query = `SELECT \`id\`, \`date\`, \`key\`, \`value\` FROM keyValuePairs ${fullWhere} ORDER BY DATE DESC LIMIT ? OFFSET ?`;
+  const countQuery = `SELECT COUNT(*) as total FROM keyValuePairs ${fullWhere}`;
+  
+  // Add pagination parameters
+  queryParams.push(limit, offset);
+  
+  console.log('Search query:', query);
+  console.log('Query params:', queryParams);
+  console.log('Pagination:', { page, limit, offset });
+  
+  // Get total count (without pagination params)
+  const countParams = queryParams.slice(0, -2); // Remove limit and offset for count
+  pool.query(countQuery, countParams, (countError, countResults) => {
     if (countError) {
-      console.error(countError);
+      console.error('Count query error:', countError);
       res.status(500).json({ error: 'Internal server error' });
       return;
     }
     
     const total = countResults[0].total;
+    console.log('Total filtered records:', total);
     
     // Get paginated data
-    pool.query(query, (error, results) => {
+    pool.query(query, queryParams, (error, results) => {
       if (error) {
-        console.error(error);
+        console.error('Search query error:', error);
         res.status(500).json({ error: 'Internal server error' });
       } else {
+        console.log('Returned filtered records:', results.length);
         res.json({
           data: results,
           pagination: {
