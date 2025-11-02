@@ -61,7 +61,7 @@ const formatDate = (dateVal) => {
   return (new Date(dateVal)).toLocaleDateString('ru-RU', options)
 }
 
-const defaultNumRecords = 50
+const defaultNumRecords = 10
 
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [state, setState] = useState([]);
@@ -69,6 +69,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [groupFilterValues, setGroupFilterValues] = useState([]);
   const [value, setValue] = useState('');
   const [toast, setToast] = useState({ message: '', type: '', show: false });
+  const [showAll, setShowAll] = useState(false);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [filter, setFilter] = useState({
     filter: '',
     numRecords: defaultNumRecords
@@ -126,21 +128,28 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   }, [keyCountsQuery.data]);
 
 
-  async function getData(filter) {
-    let response
+  async function getData(filter, page = 1) {
+    let response;
+    const showAllParam = showAll ? 'true' : 'false';
+    
     if (filter && filter.filter && filter.filter.length) {
-      response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}`);
+      response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}?page=${page}&showAll=${showAllParam}`);
     } else {
-      response = await fetch(`/store`);
+      response = await fetch(`/store?page=${page}&limit=${filter.numRecords}&showAll=${showAllParam}`);
     }
 
-    const data = await response.json()
+    const responseData = await response.json();
+    
+    // Handle both old format (array) and new format (object with data and pagination)
+    const data = responseData.data || responseData;
+    const paginationInfo = responseData.pagination || { page: 1, totalPages: 1, total: data.length };
 
     if (data && data.length) {
       const labels = data.map((d) => (d.date)).reverse();
       const values = data.map((d) => !parseFloat(d.value) ? 1:d.value).reverse();
 
-      setState(data)
+      setState(data);
+      setPagination(paginationInfo);
       setChartData({
         labels: labels,
         datasets: [
@@ -153,6 +162,10 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           },
         ],
       });
+    } else {
+      setState([]);
+      setPagination({ page: 1, totalPages: 1, total: 0 });
+      setChartData(null);
     }
   }
 

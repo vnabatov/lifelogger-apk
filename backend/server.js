@@ -71,31 +71,97 @@ const pool = mysql.createPool({
     });
 
 app.get('/store', (req, res) => {
-  const query = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC LIMIT 10';
-  pool.query(query, (error, results) => {
-    if (error) {
-      console.error(error);
+  const { page = 1, limit = 10, showAll = 'false' } = req.query;
+  const offset = (page - 1) * limit;
+  
+  let whereClause = '';
+  if (showAll !== 'true') {
+    // Show only last month's data
+    whereClause = 'WHERE date >= DATE_SUB(NOW(), INTERVAL 1 MONTH)';
+  }
+  
+  const query = `SELECT \`id\`, \`date\`, \`key\`, \`value\` FROM keyValuePairs ${whereClause} ORDER BY DATE DESC LIMIT ${limit} OFFSET ${offset}`;
+  const countQuery = `SELECT COUNT(*) as total FROM keyValuePairs ${whereClause}`;
+  
+  // Get total count
+  pool.query(countQuery, (countError, countResults) => {
+    if (countError) {
+      console.error(countError);
       res.status(500).json({ error: 'Internal server error' });
-    } else {
-      res.json(results);
+      return;
     }
+    
+    const total = countResults[0].total;
+    
+    // Get paginated data
+    pool.query(query, (error, results) => {
+      if (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal server error' });
+      } else {
+        res.json({
+          data: results,
+          pagination: {
+            page: parseInt(page),
+            limit: parseInt(limit),
+            total: total,
+            totalPages: Math.ceil(total / limit)
+          }
+        });
+      }
+    });
   });
 });
 
-    app.get('/store/search/:filter/:numRecords', (req, res) => {
-      const { filter, numRecords = 50 } = req.params;
+app.get('/store/search/:filter/:numRecords', (req, res) => {
+  const { filter, numRecords = 50 } = req.params;
+  const { page = 1, showAll = 'false' } = req.query;
+  const limit = parseInt(numRecords);
+  const offset = (page - 1) * limit;
 
-  let query = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+prepareString(filter)+'%" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
+  let baseQuery = '';
+  let whereClause = '';
+  
   if(filter && filter.includes(":")) {
-    query = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "'+prepareString(filter)+'" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
+    baseQuery = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "'+prepareString(filter)+'"';
+  } else {
+    baseQuery = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+prepareString(filter)+'%"';
   }
-  pool.query(query, (error, results) => {
-    if (error) {
-      console.error(error);
+  
+  if (showAll !== 'true') {
+    whereClause = ' AND date >= DATE_SUB(NOW(), INTERVAL 1 MONTH)';
+  }
+  
+  const query = `${baseQuery}${whereClause} ORDER BY DATE DESC LIMIT ${limit} OFFSET ${offset}`;
+  const countQuery = `SELECT COUNT(*) as total FROM keyValuePairs WHERE ${filter && filter.includes(":") ? '`key` LIKE "'+prepareString(filter)+'"' : '`key` LIKE "%'+prepareString(filter)+'%"'}${whereClause}`;
+  
+  // Get total count
+  pool.query(countQuery, (countError, countResults) => {
+    if (countError) {
+      console.error(countError);
       res.status(500).json({ error: 'Internal server error' });
-    } else {
-      res.json(results);
+      return;
     }
+    
+    const total = countResults[0].total;
+    
+    // Get paginated data
+    pool.query(query, (error, results) => {
+      if (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal server error' });
+      } else {
+        res.json({
+          data: results,
+          pagination: {
+            page: parseInt(page),
+            limit: limit,
+            total: total,
+            totalPages: Math.ceil(total / limit)
+          }
+        });
+      }
+    });
   });
 });
 
