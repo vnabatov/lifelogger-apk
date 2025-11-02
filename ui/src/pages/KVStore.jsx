@@ -292,8 +292,8 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         {state && state.length && state.map(({ id, date, key, value }, ind) => (
           <li className="row" key={`${key}${date}${value}${ind}`} onClick={() => setExistingToForm(key, value)}>
             <div className='row-date row-item'>{formatDate(date)}</div>
-            <div className='row-key  row-item'>{key}</div>
-            <div className='row-key  row-item'>{value}</div>
+            <div className='row-key row-item'>{key}</div>
+            <div className='row-value row-item'>{value}</div>
             <button 
               className="delete-button" 
               onClick={(event) => handleDeleteRecord({ id, date, key, value }, event)}

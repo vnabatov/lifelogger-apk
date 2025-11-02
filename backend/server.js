@@ -132,10 +132,10 @@ app.get('/store', (req, res) => {
 
           const response = { keyCounts };
 
-      res.json(response);
-    }
-  });
-});
+          res.json(response);
+        }
+      });
+    });
 
 app.delete('/store/:id', (req, res) => {
   const { id } = req.params;
@@ -189,8 +189,8 @@ app.delete('/store/:id', (req, res) => {
     app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
     });
-  });
-
-
 }
+
+main();
+
 module.exports = app
