@@ -18,7 +18,7 @@ const pool = mysql.createPool({
   host: 'localhost',
   user: 'root',
   password: process.env.MYSQL_PASSWORD,
-  database: 'lifelogger',
+  database: 'keyvaluestore',
 });
 
 app.use(express.static(path.join('..','ui','build')));
@@ -68,7 +68,7 @@ app.post('/generateQuestions', async (req, res) => {
 });
 
 app.get('/store', (req, res) => {
-  const query = 'SELECT `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC LIMIT 10';
+  const query = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs ORDER BY DATE DESC LIMIT 10';
   pool.query(query, (error, results) => {
     if (error) {
       console.error(error);
@@ -82,9 +82,9 @@ app.get('/store', (req, res) => {
 app.get('/store/search/:filter/:numRecords', (req, res) => {
   const { filter, numRecords = 50 } = req.params;
 
-  let query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+prepareString(filter)+'%" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
+  let query = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "%'+prepareString(filter)+'%" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
   if(filter && filter.includes(":")) {
-    query = 'SELECT `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "'+prepareString(filter)+'" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
+    query = 'SELECT `id`, `date`, `key`, `value` FROM keyValuePairs WHERE `key` LIKE "'+prepareString(filter)+'" ORDER BY DATE DESC LIMIT '+numRecords.replace(/[^0-9]/g,'');
   }
   pool.query(query, (error, results) => {
     if (error) {
@@ -132,6 +132,33 @@ app.get('/keys/count', (req, res) => {
       res.json(response);
     }
   });
+});
+
+app.delete('/store/:id', (req, res) => {
+  const { id } = req.params;
+  console.log('DELETE request received for ID:', id);
+  
+  if (!id) {
+    res.status(400).json({ error: 'ID is required' });
+  } else {
+    const query = 'DELETE FROM keyValuePairs WHERE `id` = ?';
+    const params = [id];
+    console.log('DELETE query:', query, 'params:', params);
+    
+    pool.query(query, params, (error, results) => {
+      if (error) {
+        console.error('DELETE error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+      } else {
+        console.log('DELETE results:', results);
+        if (results.affectedRows > 0) {
+          res.json({ message: `Deleted record with ID: ${id}` });
+        } else {
+          res.status(404).json({ error: 'Record not found' });
+        }
+      }
+    });
+  }
 });
 
 app.get('/store/:key', (req, res) => {

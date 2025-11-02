@@ -20,8 +20,7 @@ function App() {
           <Route path="/kvStore" element={<KVStore dataPredefined={undefined} onSubmitTest={undefined} />} />
         </Route>
         <Route path="/me" element={<Cv />} />
-        <Route path="/questions" element={<QuestionGen />} />
-        <Route path="/" element={<Index />} />
+        <Route path="/" element={<KVStore dataPredefined={undefined} onSubmitTest={undefined} />} />
       </Routes>
     </BrowserRouter>
   );

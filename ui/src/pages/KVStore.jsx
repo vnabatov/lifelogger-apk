@@ -66,8 +66,9 @@ const defaultNumRecords = 50
 export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [state, setState] = useState([]);
   const [filterValues, setFilterValues] = useState([]);
+  const [groupFilterValues, setGroupFilterValues] = useState([]);
   const [value, setValue] = useState('');
-  const [message, setMessage] = useState(null);
+  const [toast, setToast] = useState({ message: '', type: '', show: false });
   const [filter, setFilter] = useState({
     filter: '',
     numRecords: defaultNumRecords
@@ -81,6 +82,13 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     if (filter.key) {
       mutate();
     }
+  };
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type, show: true });
+    setTimeout(() => {
+      setToast(prev => ({ ...prev, show: false }));
+    }, 3000);
   };
 
   useEffect(() => {
@@ -97,8 +105,23 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       // Set the filterValues to an array of top key values
       const filterValues = topKeys.map(keyCount => keyCount.key);
 
+      // Extract groups from keys that contain ":"
+      const groupCounts = {};
+      keyCounts.forEach(({ key, count }) => {
+        if (key.includes(':')) {
+          const group = key.split(':')[0];
+          groupCounts[group] = (groupCounts[group] || 0) + count;
+        }
+      });
+
+      // Sort groups by count in descending order
+      const sortedGroups = Object.entries(groupCounts)
+        .sort(([,a], [,b]) => b - a)
+        .map(([group]) => group);
+
       // Set the filterValues state
       setFilterValues(filterValues);
+      setGroupFilterValues(sortedGroups);
     }
   }, [keyCountsQuery.data]);
 
@@ -152,16 +175,44 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     return data;
   }, {
     onSuccess: (data) => {
-      setMessage(data.message);
+      showToast(data.message);
       setFilter({ filter: filter.filter, numRecords: filter.numRecords, key:'' })
 
       setValue('');
       queryClient.invalidateQueries('keyValuePairs');
+      queryClient.invalidateQueries('keyCounts');
       getData(filter);
     },
     onError: (error) => {
       console.error(error);
-      setMessage('An error occurred while saving the value');
+      showToast('An error occurred while saving the value', 'error');
+    }
+  });
+
+  const { mutate: deleteMutate } = useMutation(async (recordToDelete) => {
+    console.log('Deleting record:', recordToDelete);
+    const url = `/store/${recordToDelete.id}`;
+    console.log('DELETE URL:', url);
+    
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    const data = await response.json();
+    console.log('DELETE response:', data);
+    return data;
+  }, {
+    onSuccess: (data) => {
+      showToast(data.message);
+      queryClient.invalidateQueries('keyValuePairs');
+      queryClient.invalidateQueries('keyCounts');
+      getData(filter);
+    },
+    onError: (error) => {
+      console.error(error);
+      showToast('An error occurred while deleting the record', 'error');
     }
   });
 
@@ -184,6 +235,13 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     setValue(value)
     setFilter({ filter: key, numRecords: defaultNumRecords, key })
   }
+
+  const handleDeleteRecord = (record, event) => {
+    event.stopPropagation(); // Prevent the row click event
+    if (window.confirm(`Are you sure you want to delete this record?\nKey: ${record.key}\nValue: ${record.value}\nDate: ${formatDate(record.date)}`)) {
+      deleteMutate(record);
+    }
+  }
   return (
     <div className='form-container'>
       <form onSubmit={onSubmitTest || handleSubmit}>
@@ -191,7 +249,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
         <div className='filter-button-container-group'>
           <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
-          {["sport", "lek", "feel"].map((value) => {
+          {groupFilterValues.map((value) => {
             return (
               <div className="filter-button filter-button-group"
                 key={value}
@@ -230,13 +288,19 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         </div>
 
       </form>
-      {message && <p>{message}</p>}
       <ul>
-        {state && state.length && state.map(({ date, key, value }, ind) => (
+        {state && state.length && state.map(({ id, date, key, value }, ind) => (
           <li className="row" key={`${key}${date}${value}${ind}`} onClick={() => setExistingToForm(key, value)}>
             <div className='row-date row-item'>{formatDate(date)}</div>
             <div className='row-key  row-item'>{key}</div>
             <div className='row-key  row-item'>{value}</div>
+            <button 
+              className="delete-button" 
+              onClick={(event) => handleDeleteRecord({ id, date, key, value }, event)}
+              title="Delete record"
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>
@@ -247,6 +311,13 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       <div className='chart'>
         {chartData && <Line data={chartData} options={chartOptions} />}
       </div>
+      
+      {/* Toast notification */}
+      {toast.message && (
+        <div className={`toast ${toast.type} ${toast.show ? 'show' : ''}`}>
+          {toast.message}
+        </div>
+      )}
     </div>
   );
 }
