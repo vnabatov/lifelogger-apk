@@ -23,13 +23,13 @@ form {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  position: relative;
-  z-index: 5;
+  position: static;
   overflow: visible;
+  margin-bottom: 16px;
 }
 
 input {
-  margin-bottom: 1rem;
+  margin-bottom: 12px;
   padding: 12px 16px;
   font-size: 1rem;
   border: 2px solid #ddd;
@@ -123,7 +123,7 @@ button:hover {
 
 ul {
   list-style: none;
-  margin: 0;
+  margin: 12px 0 12px 0;
   padding: 0;
   width: 100%;
 }
@@ -197,13 +197,13 @@ button[type="submit"]:hover {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: left;
-  height: 180px; /* Set the desired fixed height */
-  overflow-y: auto; /* Enable vertical scroll */
+  height: auto; /* Let it size to content */
+  max-height: 180px; /* Maximum height when scrolling is needed */
+  min-height: auto; /* Remove any minimum height */
+  overflow-y: auto; /* Enable vertical scroll when content exceeds max-height */
   overflow-x: visible; /* Allow horizontal overflow for hover effects */
-  margin-bottom: 1rem;
+  margin-bottom: 20px;
   gap: 5px;
-  position: relative;
-  z-index: 15;
   padding: 5px 0;
 }
 .filter-button-container-group {
@@ -212,9 +212,7 @@ button[type="submit"]:hover {
   flex-wrap: wrap;
   justify-content: left;
   gap: 5px;
-  margin-bottom: 1rem;
-  position: relative;
-  z-index: 15;
+  margin-bottom: 12px;
   padding: 5px 0;
   overflow: visible;
 }
@@ -390,7 +388,7 @@ button[type="submit"]:hover {
 }
 
 .chart {
-  margin-top: 10px;
+  margin-top: 1rem;
   height: 350px;
   position: relative;
   background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
@@ -439,7 +437,7 @@ button[type="submit"]:hover {
   gap: 8px;
   position: relative;
   z-index: 10;
-  margin-top: 1rem;
+  margin-top: 0;
 }
 .input-container input, 
 .input-container button
@@ -452,7 +450,7 @@ button[type="submit"]:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 1rem 0;
+  margin: 16px 0 16px 0;
   padding: 0.5rem;
   background-color: #f5f5f5;
   border-radius: 4px;
@@ -475,8 +473,27 @@ button[type="submit"]:hover {
   justify-content: center;
   align-items: center;
   gap: 12px;
-  margin: 1rem 0;
-  padding: 1rem;
+  margin: 12px 0;
+  padding: 8px;
+}
+
+/* Hide pagination container when empty or not needed */
+.pagination-container:empty {
+  display: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Force hide pagination when only one page exists */
+.pagination-container .pagination-info {
+  display: block;
+}
+
+/* If pagination info shows "Page 1 of 1", hide the entire container */
+.pagination-container:has(.pagination-info:contains("Page 1 of 1")) {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 .pagination-btn {
@@ -567,9 +584,9 @@ button[type="submit"]:hover {
 }
 
 .export-section {
-  margin-top: 2rem;
+  margin-top: 1.5rem;
   border-top: 2px solid #e9ecef;
-  padding-top: 1rem;
+  padding-top: 1.5rem;
 }
 
 .export-toggle-button {
