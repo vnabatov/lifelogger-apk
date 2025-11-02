@@ -5,10 +5,6 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-#root {
-  overflow-y: scroll
-}
-
 .form-container {
   max-width: 800px;
   margin: 0 auto;
@@ -197,7 +193,6 @@ button[type="submit"]:hover {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: left;
-  height: auto; /* Let it size to content */
   max-height: 180px; /* Maximum height when scrolling is needed */
   min-height: auto; /* Remove any minimum height */
   overflow-y: auto; /* Enable vertical scroll when content exceeds max-height */
@@ -734,8 +729,9 @@ button[type="submit"]:hover {
   }
   
   .filter-button-container {
-    height: auto;
-    max-height: 200px;
+    max-height: 180px;
+    overflow-y: auto;
+    overflow-x: visible;
   }
   
   .row {
