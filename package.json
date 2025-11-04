@@ -4,7 +4,10 @@
   "description": "",
   "scripts": {
     "bootstrap": "lerna bootstrap",
-    "start": "lerna run start --stream"
+    "start": "lerna run start --stream",
+    "build:mobile": "bash build-mobile.sh",
+    "build:mobile:win": "build-mobile.bat",
+    "migrate": "cd backend && node migrate.js"
   },
   "devDependencies": {
     "lerna": "^6.4.1"

@@ -4,6 +4,8 @@ import Chart from 'chart.js/auto';
 import { Line } from "react-chartjs-2";
 import 'chartjs-adapter-moment';
 import moment from 'moment';
+import { Capacitor } from '@capacitor/core';
+import { mobileDatabase } from '../services/mobileDatabase';
 
 import './KeyValueForm.css';
 const chartOptions = {
@@ -71,29 +73,51 @@ const chartOptions = {
 }
 export const useGetWithFilter = (filter) => {
   return useQuery('keyValuePairs', async () => {
-    let response
-
-    const data = await response.json();
-    return data;
+    // Check if running as native app
+    if (Capacitor.isNativePlatform()) {
+      // Use mobile database
+      const data = await mobileDatabase.getAllEntries();
+      return data;
+    } else {
+      // Use server API
+      const response = await fetch('/store');
+      const data = await response.json();
+      return data;
+    }
   });
 };
 
 export const useGetKeyCounts = () => {
   return useQuery('keyCounts', async () => {
-    const response = await fetch('/keys/count');
-    const data = await response.json();
-    return data.keyCounts;
+    // Check if running as native app
+    if (Capacitor.isNativePlatform()) {
+      // Use mobile database to get all entries and count keys
+      const data = await mobileDatabase.getAllEntries();
+      const keyCounts = {};
+      
+      data.forEach(entry => {
+        keyCounts[entry.key] = (keyCounts[entry.key] || 0) + 1;
+      });
+      
+      // Convert to array format expected by the component
+      return Object.entries(keyCounts).map(([key, count]) => ({ key, count }));
+    } else {
+      // Use server API
+      const response = await fetch('/keys/count');
+      const data = await response.json();
+      return data.keyCounts;
+    }
   });
 };
 
 const formatDate = (dateVal) => {
-  const options = {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit'
-  };
-  return (new Date(dateVal)).toLocaleDateString('ru-RU', options)
+  const date = new Date(dateVal);
+  const day = date.getDate();
+  const month = date.getMonth() + 1;
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  
+  return `${day}.${month} ${hours}:${minutes.toString().padStart(2, '0')}`;
 }
 
 const defaultNumRecords = 50
@@ -113,6 +137,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [exportVisible, setExportVisible] = useState(false);
   const [datePeriod, setDatePeriod] = useState('all');
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   const keyInputRef = useRef(null);
   const paginationRef = useRef(null);
@@ -172,7 +197,123 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     let response;
     const showAllParam = 'true'; // Always show all data
     
-    // Get date period parameters inline
+    // Check if running as native app
+    if (Capacitor.isNativePlatform()) {
+      // Use mobile database - for now get all entries
+      const data = await mobileDatabase.getAllEntries();
+      
+      console.log('Mobile getData called:', {
+        totalEntries: data.length,
+        filter: filter,
+        datePeriod: datePeriod,
+        page: page
+      });
+      
+      // Apply filtering if needed
+      let filteredData = data;
+      if (filter && filter.filter && filter.filter.length) {
+        filteredData = data.filter(item => 
+          item.key.toLowerCase().includes(filter.filter.toLowerCase())
+        );
+        console.log('Applied filter.filter:', filter.filter, 'resulted in:', filteredData.length, 'entries');
+      }
+      
+      // Apply specific key filter if provided (but only if it's different from the main filter)
+      if (filter && filter.key && filter.key.length && filter.key !== filter.filter) {
+        filteredData = filteredData.filter(item => 
+          item.key.toLowerCase().includes(filter.key.toLowerCase())
+        );
+        console.log('Applied filter.key:', filter.key, 'resulted in:', filteredData.length, 'entries');
+      }
+      
+      // Apply date filtering if needed
+      if (datePeriod !== 'all') {
+        const now = new Date();
+        const todayString = now.toISOString().split('T')[0];
+        
+        let dateFilter = null;
+        switch (datePeriod) {
+          case 'today':
+            dateFilter = (item) => item.date.startsWith(todayString);
+            break;
+          case 'week':
+            const weekAgo = new Date(now);
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            dateFilter = (item) => new Date(item.date) >= weekAgo;
+            break;
+          case 'month':
+            const monthAgo = new Date(now);
+            monthAgo.setMonth(monthAgo.getMonth() - 1);
+            dateFilter = (item) => new Date(item.date) >= monthAgo;
+            break;
+          case 'custom':
+            if (dateRange.from && dateRange.to) {
+              dateFilter = (item) => {
+                const itemDate = item.date.split('T')[0];
+                return itemDate >= dateRange.from && itemDate <= dateRange.to;
+              };
+            }
+            break;
+          default:
+            // 'all' case - no date filtering
+            dateFilter = null;
+            break;
+        }
+        
+        if (dateFilter) {
+          filteredData = filteredData.filter(dateFilter);
+        }
+      }
+      
+      // Sort by date (newest first)
+      filteredData.sort((a, b) => new Date(b.date) - new Date(a.date));
+      
+      // Apply pagination
+      const startIndex = (page - 1) * filter.numRecords;
+      const endIndex = startIndex + filter.numRecords;
+      const paginatedData = filteredData.slice(startIndex, endIndex);
+      
+      const paginationInfo = {
+        page: page,
+        totalPages: Math.ceil(filteredData.length / filter.numRecords),
+        total: filteredData.length
+      };
+      
+      console.log('Mobile data loaded:', {
+        totalEntries: data.length,
+        filteredEntries: filteredData.length,
+        paginatedEntries: paginatedData.length,
+        filter: filter,
+        datePeriod: datePeriod
+      });
+      
+      if (paginatedData && paginatedData.length) {
+        const labels = paginatedData.map((d) => (d.date)).reverse();
+        const values = paginatedData.map((d) => !parseFloat(d.value) ? 1:d.value).reverse();
+
+        setState(paginatedData);
+        setPagination(paginationInfo);
+        setChartData({
+          labels: labels,
+          datasets: [
+            {
+              label: filter.key,
+              backgroundColor: 'rgba(255, 99, 132, 0.2)',
+              borderColor: 'rgba(255, 99, 132, 1)',
+              borderWidth: 1,
+              data: values
+            }
+          ]
+        });
+      } else {
+        setState([]);
+        setPagination({ page: 1, totalPages: 1, total: 0 });
+        setChartData({ labels: [], datasets: [] });
+      }
+      return;
+    }
+    
+    // Original server-based logic for browser
     const now = new Date();
     const todayString = now.getFullYear() + '-' + 
                        String(now.getMonth() + 1).padStart(2, '0') + '-' + 
@@ -282,31 +423,45 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     if (!storeValue && storeValue !== "0") {
       storeValue = "1"
     }
-    const response = await fetch(`/store/${filter.key}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ value: storeValue })
-    });
-    const data = await response.json();
-    return data;
+    
+    // Check if running as native app
+    if (Capacitor.isNativePlatform()) {
+      // Use mobile database
+      return await mobileDatabase.addEntry(filter.key, storeValue);
+    } else {
+      // Use server API
+      const response = await fetch(`/store/${filter.key}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ value: storeValue })
+      });
+      const data = await response.json();
+      return data;
+    }
   }, {
     onSuccess: (data) => {
+      console.log('Save success:', data);
       showToast(data.message);
-      setFilter({ filter: filter.filter, numRecords: filter.numRecords, key:'' })
+      const newFilter = { filter: filter.filter, numRecords: filter.numRecords, key: '' };
+      setFilter(newFilter);
 
       setValue('');
       queryClient.invalidateQueries('keyValuePairs');
       queryClient.invalidateQueries('keyCounts');
-      getData(filter, pagination.page);
       
-      // Focus the key input field after successful save
-      setTimeout(() => {
-        if (keyInputRef.current) {
-          keyInputRef.current.focus();
-        }
-      }, 100);
+      console.log('Refreshing data with filter:', newFilter);
+      // Refresh data immediately after save
+      getData(newFilter, pagination.page).then(() => {
+        console.log('Data refresh completed');
+        // Focus the key input field after successful save and data refresh
+        setTimeout(() => {
+          if (keyInputRef.current) {
+            keyInputRef.current.focus();
+          }
+        }, 100);
+      });
     },
     onError: (error) => {
       console.error(error);
@@ -316,18 +471,27 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
 
   const { mutate: deleteMutate } = useMutation(async (recordToDelete) => {
     console.log('Deleting record:', recordToDelete);
-    const url = `/store/${recordToDelete.id}`;
-    console.log('DELETE URL:', url);
     
-    const response = await fetch(url, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-    const data = await response.json();
-    console.log('DELETE response:', data);
-    return { ...data, deletedId: recordToDelete.id };
+    // Check if running as native app
+    if (Capacitor.isNativePlatform()) {
+      // Use mobile database
+      const result = await mobileDatabase.deleteEntry(recordToDelete.id);
+      return { ...result, deletedId: recordToDelete.id };
+    } else {
+      // Use server API
+      const url = `/store/${recordToDelete.id}`;
+      console.log('DELETE URL:', url);
+      
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await response.json();
+      console.log('DELETE response:', data);
+      return { ...data, deletedId: recordToDelete.id };
+    }
   }, {
     onSuccess: (data) => {
       showToast(data.message);
@@ -434,17 +598,24 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     try {
       showToast('Exporting all data...', 'info');
       
-      // Export ALL data - ignore all filters, date filters, and search terms
-      let params = new URLSearchParams();
-      params.append('limit', '9999999'); // Get all records
-      params.append('showAll', 'true'); // This tells backend to ignore default 1-month filter
+      let allData;
       
-      // Always use the base endpoint to get ALL data regardless of any filters
-      const url = `/store?${params.toString()}`;
-      
-      const response = await fetch(url);
-      const responseData = await response.json();
-      const allData = responseData.data || responseData;
+      if (Capacitor.isNativePlatform()) {
+        // Use mobile database for native apps
+        allData = await mobileDatabase.exportAll();
+      } else {
+        // Export ALL data - ignore all filters, date filters, and search terms
+        let params = new URLSearchParams();
+        params.append('limit', '9999999'); // Get all records
+        params.append('showAll', 'true'); // This tells backend to ignore default 1-month filter
+        
+        // Always use the base endpoint to get ALL data regardless of any filters
+        const url = `/store?${params.toString()}`;
+        
+        const response = await fetch(url);
+        const responseData = await response.json();
+        allData = responseData.data || responseData;
+      }
       
       if (allData && allData.length) {
         const filename = `lifelogger_all_data_${new Date().toISOString().split('T')[0]}.csv`;
@@ -521,25 +692,50 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           break;
       }
       
-      // Build URL with date filtering - get ALL matching records
-      let params = new URLSearchParams();
-      params.append('limit', '9999999'); // Get all records
-      params.append('showAll', 'true');
+      let filteredData;
       
-      if (dateParams) {
-        params.append('dateFrom', dateParams.from);
-        params.append('dateTo', dateParams.to);
-      }
-      
-      let response;
-      if (filter && filter.filter && filter.filter.length) {
-        response = await fetch(`/store/search/${filter.filter}/9999999?${params.toString()}`);
+      if (Capacitor.isNativePlatform()) {
+        // Use mobile database for native apps
+        let options = {
+          limit: 9999999,
+          showAll: true
+        };
+        
+        if (dateParams) {
+          options.dateFrom = dateParams.from;
+          options.dateTo = dateParams.to;
+        }
+        
+        if (filter && filter.filter && filter.filter.length) {
+          // Use search function for filtered data
+          const searchResult = await mobileDatabase.searchEntries(filter.filter, options);
+          filteredData = searchResult.data || searchResult;
+        } else {
+          // Use getAllEntries for unfiltered data
+          const result = await mobileDatabase.getAllEntries(options);
+          filteredData = result.data || result;
+        }
       } else {
-        response = await fetch(`/store?${params.toString()}`);
+        // Browser mode - use fetch API
+        let params = new URLSearchParams();
+        params.append('limit', '9999999'); // Get all records
+        params.append('showAll', 'true');
+        
+        if (dateParams) {
+          params.append('dateFrom', dateParams.from);
+          params.append('dateTo', dateParams.to);
+        }
+        
+        let response;
+        if (filter && filter.filter && filter.filter.length) {
+          response = await fetch(`/store/search/${filter.filter}/9999999?${params.toString()}`);
+        } else {
+          response = await fetch(`/store?${params.toString()}`);
+        }
+        
+        const responseData = await response.json();
+        filteredData = responseData.data || responseData;
       }
-      
-      const responseData = await response.json();
-      const filteredData = responseData.data || responseData;
       
       if (filteredData && filteredData.length) {
         const periodLabel = datePeriod === 'all' ? 'all' : datePeriod;
@@ -557,62 +753,19 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   }
   return (
     <div className='form-container'>
-      <form onSubmit={onSubmitTest || handleSubmit}>
-        <input className="material-input__input" id="key" type="text" placeholder="Filter" defaultValue={filter.filter} onChange={setFilterValue} />
+      {/* Filter input at top */}
+      <input 
+        className="material-input__input" 
+        id="key" 
+        type="text" 
+        placeholder="Filter" 
+        defaultValue={filter.filter} 
+        onChange={setFilterValue}
+        onFocus={() => setIsKeyboardOpen(true)}
+        onBlur={() => setIsKeyboardOpen(false)}
+      />
 
-        <div className='filter-button-container-group'>
-          <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
-          {groupFilterValues.map((value) => {
-            const isActive = filter && filter.filter && (
-              filter.filter === value || 
-              filter.filter.startsWith(value + ':')
-            );
-            return (
-              <div className={`filter-button filter-button-group ${isActive ? 'active' : ''}`}
-                key={value}
-                onClick={() => handleStaticFilterClick(value)}>
-                {value}
-              </div>
-            )
-          }
-          )}
-        </div>
-
-        <div className='filter-button-container'>
-          {filterValues.map((value, index) => {
-            console.log(value, filter)
-            if (filter && filter.filter && filter.filter.length && !value.includes(filter.filter)) {
-              return null
-            }
-
-            const isActive = filter && filter.filter && filter.filter === value;
-            return (
-              <div className={`filter-button ${isActive ? 'active' : ''}`}
-                key={value}
-                onClick={() => handleStaticFilterClick(value)}
-                onDoubleClick={handleDoubleClick}>
-                {value}
-              </div>
-            )
-          }
-          )}
-        </div>
-
-        <div className='input-container'>
-          <input 
-            ref={keyInputRef}
-            type="text" 
-            placeholder="Key" 
-            value={filter.key} 
-            onChange={(event) => setFilter({...filter, key: event.target.value})} 
-            autoFocus 
-          />
-          <input type="text" placeholder="Value" value={value} onChange={(event) => setValue(event.target.value)} />
-          <button className={`${!filter.key && 'disabled'} save-button`} type="submit">Save</button>
-        </div>
-
-      </form>
-      
+      {/* Main content area */}
       <ul>
         {state && state.length > 0 && state.map(({ id, date, key, value }, ind) => (
           <li className="row" key={`${key}${date}${value}${ind}`} onClick={() => setExistingToForm(key, value)}>
@@ -625,7 +778,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
               {formatDate(date)}
             </div>
             <div className='row-key row-item'>{key}</div>
-            <div className='row-value row-item'>{value}</div>
+            <div className={`row-value row-item ${value && value.length > 10 ? 'long-value' : ''}`}>{value}</div>
             <button 
               className="delete-button" 
               onClick={(event) => handleDeleteRecord({ id, date, key, value }, event)}
@@ -777,6 +930,75 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       {toast.message && (
         <div className={`toast ${toast.type} ${toast.show ? 'show' : ''}`}>
           {toast.message}
+        </div>
+      )}
+      
+      {/* Form for quick adding */}
+      <form onSubmit={handleSubmit} className={isKeyboardOpen ? 'keyboard-open' : ''}>
+        <div className='input-container'>
+          <input 
+            ref={keyInputRef}
+            type="text" 
+            placeholder="Key" 
+            value={filter.key} 
+            onChange={(event) => setFilter({...filter, key: event.target.value})} 
+            onFocus={() => setIsKeyboardOpen(true)}
+            onBlur={() => setIsKeyboardOpen(false)}
+            autoFocus 
+          />
+          <input 
+            type="text" 
+            placeholder="Value" 
+            value={value} 
+            onChange={(event) => setValue(event.target.value)}
+            onFocus={() => setIsKeyboardOpen(true)}
+            onBlur={() => setIsKeyboardOpen(false)}
+          />
+          <button className={`${!filter.key && 'disabled'} save-button`} type="submit">⏎</button>
+        </div>
+      </form>
+
+      {/* Filter group buttons - 1 row */}
+      {!isKeyboardOpen && (
+        <div className='filter-button-container-group'>
+          <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
+          {groupFilterValues.map((value) => {
+            const isActive = filter && filter.filter && (
+              filter.filter === value || 
+              filter.filter.startsWith(value + ':')
+            );
+            return (
+              <div className={`filter-button filter-button-group ${isActive ? 'active' : ''}`}
+                key={value}
+                onClick={() => handleStaticFilterClick(value)}>
+                {value}
+              </div>
+            )
+          }
+          )}
+        </div>
+      )}
+
+      {/* Individual filter buttons - 2 rows */}
+      {!isKeyboardOpen && (
+        <div className='filter-button-container'>
+          {filterValues.map((value, index) => {
+            console.log(value, filter)
+            if (filter && filter.filter && filter.filter.length && !value.includes(filter.filter)) {
+              return null
+            }
+
+            const isActive = filter && filter.filter && filter.filter === value;
+            return (
+              <div className={`filter-button ${isActive ? 'active' : ''}`}
+                key={value}
+                onClick={() => handleStaticFilterClick(value)}
+                onDoubleClick={handleDoubleClick}>
+                {value}
+              </div>
+            )
+          }
+          )}
         </div>
       )}
     </div>

@@ -1,0 +1,42 @@
+{
+  "appId": "com.lifelogger.app",
+  "appName": "LifeLogger",
+  "webDir": "build",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "buildOptions": {
+      "keystorePath": "android/app/keystore.jks",
+      "keystoreAlias": "lifelogger",
+      "keystoreAliasPassword": "lifelogger123",
+      "keystorePassword": "lifelogger123"
+    }
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "backgroundColor": "#6cb2eb",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "androidSpinnerStyle": "large",
+      "iosSpinnerStyle": "small",
+      "spinnerColor": "#999999",
+      "splashFullScreen": true,
+      "splashImmersive": true,
+      "layoutName": "launch_screen",
+      "useDialog": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#488AFF",
+      "sound": "beep.wav"
+    },
+    "Filesystem": {
+      "iosForbiddenCharacters": ".",
+      "androidForbiddenCharacters": "."
+    }
+  }
+}
