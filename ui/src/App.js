@@ -1,6 +1,7 @@
 import { CssBaseline } from '@mui/material';
 import { Route, Routes, BrowserRouter } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
+import { useEffect } from 'react';
 
 import Layout from './components/Layout/Layout';
 import 'react-toastify/dist/ReactToastify.css';
@@ -9,8 +10,23 @@ import Cv from './pages/CV';
 import Dr from './pages/DR';
 import QuestionGen from './pages/QuestionGen';
 import Index from './pages/Index';
+import { initializeMobileDatabase } from './services/mobileDatabase';
 
 function App() {
+  useEffect(() => {
+    // Initialize database when app starts
+    const initDB = async () => {
+      try {
+        await initializeMobileDatabase();
+        console.log('App: Database initialized successfully');
+      } catch (error) {
+        console.error('App: Failed to initialize database:', error);
+      }
+    };
+    
+    initDB();
+  }, []);
+
   return (
     <BrowserRouter>
       <CssBaseline />

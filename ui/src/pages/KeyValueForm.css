@@ -302,8 +302,9 @@ button[type="submit"]:hover {
   box-shadow: 0 -2px 8px rgba(0,0,0,0.04);
   z-index: 200;
   flex-wrap: wrap;
-  overflow: auto;
+  overflow: hidden; /* Changed from auto to hidden to prevent scrolling/jumping */
   align-content: flex-start;
+  transform: translateZ(0); /* Force GPU acceleration for smoother rendering */
 }
 
 .filter-button {
@@ -324,13 +325,14 @@ button[type="submit"]:hover {
   text-overflow: ellipsis;
   white-space: normal;
   word-wrap: break-word;
-  transition: all 0.3s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease; /* Faster, specific transitions */
   position: relative;
   overflow: hidden;
   cursor: pointer;
   font-size: 0.75rem;
   box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
   z-index: 20;
+  will-change: transform, box-shadow; /* Optimize for transform and shadow changes */
 }
 
 .filter-button::before {
@@ -390,6 +392,8 @@ button[type="submit"]:hover {
   box-shadow: none;
   border-radius: 16px;
   z-index: 20;
+  transition: background 0.15s ease; /* Faster, smoother transition */
+  will-change: background; /* Optimize for background changes */
 }
 
 .filter-button-group:hover {
@@ -769,6 +773,40 @@ button[type="submit"]:hover {
   background: linear-gradient(135deg, #748086 0%, #5a6268 100%);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(134, 142, 150, 0.4);
+}
+
+/* Prevent layout jumping/blinking */
+.filter-button-container,
+.filter-button-container-group {
+  backface-visibility: hidden; /* Prevent flickering during animations */
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0); /* Force hardware acceleration */
+  -webkit-transform: translateZ(0);
+}
+
+/* Cool spinning animation for empty filter button */
+@keyframes quickSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    box-shadow: 0 8px 25px rgba(255, 107, 157, 0.6);
+  }
+  50% {
+    box-shadow: 0 12px 35px rgba(255, 107, 157, 0.8);
+  }
+}
+
+.filter-button-empty.spinning {
+  animation: quickSpin 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+             glowPulse 1s ease-in-out infinite;
+  z-index: 100; /* Bring to front during animation */
 }
 
 /* Mobile-specific styles */

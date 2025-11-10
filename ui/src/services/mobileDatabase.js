@@ -1,27 +1,79 @@
-// Capacitor Mobile API Integration
+// Capacitor Mobile API Integration - Now with SQLite support
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { App } from '@capacitor/app';
+import { sqliteDatabase } from './sqliteDatabase';
 
 class MobileDatabase {
   constructor() {
     this.isNative = Capacitor.isNativePlatform();
     this.dbPath = 'lifelogger-data.json';
     this.defaultData = { keyValuePairs: [] };
+    this.useSQLite = true; // Enable SQLite by default
   }
 
   async init() {
     if (this.isNative) {
-      // Running in native app - use Capacitor Filesystem
-      try {
-        await this.readData();
-      } catch (error) {
-        // File doesn't exist, create it
-        await this.writeData(this.defaultData);
+      if (this.useSQLite) {
+        // Initialize SQLite database
+        try {
+          await sqliteDatabase.init();
+          console.log('MobileDatabase: SQLite initialized successfully');
+          
+          // Check for existing JSON data and migrate if needed
+          await this.migrateJSONToSQLite();
+        } catch (error) {
+          console.error('MobileDatabase: SQLite initialization failed, falling back to JSON:', error);
+          this.useSQLite = false;
+          await this.initJSON();
+        }
+      } else {
+        await this.initJSON();
       }
     } else {
       // Running in browser - use regular API calls
-      console.log('Running in browser mode');
+      console.log('MobileDatabase: Running in browser mode');
+    }
+  }
+
+  async initJSON() {
+    // Original JSON-based initialization
+    try {
+      await this.readData();
+    } catch (error) {
+      // File doesn't exist, create it
+      await this.writeData(this.defaultData);
+    }
+  }
+
+  async migrateJSONToSQLite() {
+    try {
+      // Check if JSON file exists
+      const jsonData = await this.readData();
+      
+      if (jsonData && jsonData.keyValuePairs && jsonData.keyValuePairs.length > 0) {
+        console.log(`MobileDatabase: Found ${jsonData.keyValuePairs.length} records in JSON, migrating to SQLite...`);
+        
+        // Migrate data to SQLite
+        const migrationResult = await sqliteDatabase.migrateFromJSON(jsonData);
+        console.log('MobileDatabase: Migration result:', migrationResult);
+        
+        // Optionally, backup the JSON file and remove it
+        if (migrationResult && migrationResult.migrated > 0) {
+          const backupPath = `lifelogger-data-backup-${Date.now()}.json`;
+          await Filesystem.writeFile({
+            path: backupPath,
+            data: JSON.stringify(jsonData, null, 2),
+            directory: Directory.Data,
+            encoding: Encoding.UTF8
+          });
+          console.log(`MobileDatabase: JSON data backed up to ${backupPath}`);
+        }
+      } else {
+        console.log('MobileDatabase: No JSON data found or file empty');
+      }
+    } catch (error) {
+      console.log('MobileDatabase: No existing JSON file to migrate or migration failed:', error);
     }
   }
 
@@ -57,7 +109,7 @@ class MobileDatabase {
   }
 
   async getAllEntries(options = {}) {
-    console.log('mobileDatabase.getAllEntries called:', { isNative: this.isNative, options });
+    console.log('mobileDatabase.getAllEntries called:', { isNative: this.isNative, useSQLite: this.useSQLite, options });
     
     if (!this.isNative) {
       // Browser mode - use existing API
@@ -65,11 +117,16 @@ class MobileDatabase {
       return response.json();
     }
 
-    // Native mode - use local file system
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.getAllEntries(options);
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     let entries = [...data.keyValuePairs];
     
-    console.log('Retrieved entries from mobile database:', { totalEntries: entries.length });
+    console.log('Retrieved entries from JSON database:', { totalEntries: entries.length });
 
     // If no options provided, return all entries as array (for simple usage)
     if (Object.keys(options).length === 0) {
@@ -130,7 +187,7 @@ class MobileDatabase {
   }
 
   async addEntry(key, value) {
-    console.log('mobileDatabase.addEntry called:', { key, value, isNative: this.isNative });
+    console.log('mobileDatabase.addEntry called:', { key, value, isNative: this.isNative, useSQLite: this.useSQLite });
     
     if (!this.isNative) {
       // Browser mode - use existing API
@@ -142,7 +199,12 @@ class MobileDatabase {
       return response.json();
     }
 
-    // Native mode - use local file system
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.addEntry(key, value);
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     console.log('Current data before adding:', { totalEntries: data.keyValuePairs.length });
     
@@ -164,13 +226,20 @@ class MobileDatabase {
   }
 
   async deleteEntry(id) {
+    console.log('mobileDatabase.deleteEntry called:', { id, isNative: this.isNative, useSQLite: this.useSQLite });
+    
     if (!this.isNative) {
       // Browser mode - use existing API
       const response = await fetch(`/store/${id}`, { method: 'DELETE' });
       return response.json();
     }
 
-    // Native mode - use local file system
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.deleteEntry(id);
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     const index = data.keyValuePairs.findIndex(entry => entry.id === id);
     
@@ -185,6 +254,8 @@ class MobileDatabase {
   }
 
   async searchEntries(filter, options = {}) {
+    console.log('mobileDatabase.searchEntries called:', { filter, options, isNative: this.isNative, useSQLite: this.useSQLite });
+    
     if (!this.isNative) {
       // Browser mode - use existing API
       const { numRecords = 50, ...otherOptions } = options;
@@ -193,7 +264,12 @@ class MobileDatabase {
       return response.json();
     }
 
-    // Native mode - implement search locally
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.searchEntries(filter, options);
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     let entries = [...data.keyValuePairs];
 
@@ -224,13 +300,20 @@ class MobileDatabase {
   }
 
   async getKeyCounts() {
+    console.log('mobileDatabase.getKeyCounts called:', { isNative: this.isNative, useSQLite: this.useSQLite });
+    
     if (!this.isNative) {
       // Browser mode - use existing API
       const response = await fetch('/keys/count');
       return response.json();
     }
 
-    // Native mode - calculate locally
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.getKeyCounts();
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     const keyCounts = {};
     
@@ -246,16 +329,26 @@ class MobileDatabase {
   }
 
   async exportAll() {
+    console.log('mobileDatabase.exportAll called:', { isNative: this.isNative, useSQLite: this.useSQLite });
+    
     if (!this.isNative) {
       const response = await fetch('/export/all');
       return response.json();
     }
 
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.exportAll();
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     return data.keyValuePairs;
   }
 
   async importData(importData) {
+    console.log('mobileDatabase.importData called:', { count: importData.length, isNative: this.isNative, useSQLite: this.useSQLite });
+    
     if (!this.isNative) {
       const response = await fetch('/import', {
         method: 'POST',
@@ -265,6 +358,12 @@ class MobileDatabase {
       return response.json();
     }
 
+    if (this.useSQLite) {
+      // Use SQLite database
+      return await sqliteDatabase.importData(importData);
+    }
+
+    // Fallback to JSON (original implementation)
     const data = await this.readData();
     
     // Add imported data with new IDs

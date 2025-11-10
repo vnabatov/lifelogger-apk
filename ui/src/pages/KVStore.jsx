@@ -75,15 +75,49 @@ export const useGetWithFilter = (filter) => {
   return useQuery('keyValuePairs', async () => {
     // Check if running as native app
     if (Capacitor.isNativePlatform()) {
-      // Use mobile database
-      const data = await mobileDatabase.getAllEntries();
-      return data;
+      // Add retry logic for mobile database initialization
+      let retries = 3;
+      let delay = 500; // Start with 500ms delay
+      
+      while (retries > 0) {
+        try {
+          // Use mobile database
+          const data = await mobileDatabase.getAllEntries();
+          
+          // If we get data, return it
+          if (data && (Array.isArray(data) || (data.data && Array.isArray(data.data)))) {
+            return data;
+          } else {
+            throw new Error('Database not ready or returned invalid data');
+          }
+        } catch (error) {
+          console.log(`GetWithFilter query attempt failed, ${retries - 1} retries left:`, error);
+          retries--;
+          
+          if (retries === 0) {
+            // Last attempt failed, return empty array
+            console.log('GetWithFilter query failed after all retries, returning empty array');
+            return [];
+          }
+          
+          // Wait before retrying
+          const currentDelay = delay;
+          await new Promise(resolve => setTimeout(resolve, currentDelay));
+          delay *= 2; // Double the delay for next retry
+        }
+      }
     } else {
       // Use server API
       const response = await fetch('/store');
       const data = await response.json();
       return data;
     }
+  }, {
+    // Add query options for better retry behavior
+    retry: 3,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+    staleTime: 30000, // Cache for 30 seconds
+    cacheTime: 60000, // Keep in cache for 1 minute
   });
 };
 
@@ -91,22 +125,58 @@ export const useGetKeyCounts = () => {
   return useQuery('keyCounts', async () => {
     // Check if running as native app
     if (Capacitor.isNativePlatform()) {
-      // Use mobile database to get all entries and count keys
-      const data = await mobileDatabase.getAllEntries();
-      const keyCounts = {};
+      // Add retry logic for mobile database initialization
+      let retries = 3;
+      let delay = 500; // Start with 500ms delay
       
-      data.forEach(entry => {
-        keyCounts[entry.key] = (keyCounts[entry.key] || 0) + 1;
-      });
-      
-      // Convert to array format expected by the component
-      return Object.entries(keyCounts).map(([key, count]) => ({ key, count }));
+      while (retries > 0) {
+        try {
+          // Use mobile database to get all entries and count keys
+          const data = await mobileDatabase.getAllEntries();
+          
+          // If we get data, proceed with counting
+          if (data && Array.isArray(data)) {
+            const keyCounts = {};
+            
+            data.forEach(entry => {
+              if (entry && entry.key) {
+                keyCounts[entry.key] = (keyCounts[entry.key] || 0) + 1;
+              }
+            });
+            
+            // Convert to array format expected by the component
+            return Object.entries(keyCounts).map(([key, count]) => ({ key, count }));
+          } else {
+            throw new Error('Database not ready or returned invalid data');
+          }
+        } catch (error) {
+          console.log(`KeyCounts query attempt failed, ${retries - 1} retries left:`, error);
+          retries--;
+          
+          if (retries === 0) {
+            // Last attempt failed, return empty array
+            console.log('KeyCounts query failed after all retries, returning empty array');
+            return [];
+          }
+          
+          // Wait before retrying
+          const currentDelay = delay;
+          await new Promise(resolve => setTimeout(resolve, currentDelay));
+          delay *= 2; // Double the delay for next retry
+        }
+      }
     } else {
       // Use server API
       const response = await fetch('/keys/count');
       const data = await response.json();
       return data.keyCounts;
     }
+  }, {
+    // Add query options for better retry behavior
+    retry: 3,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+    staleTime: 30000, // Cache for 30 seconds
+    cacheTime: 60000, // Keep in cache for 1 minute
   });
 };
 
@@ -138,17 +208,63 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const [datePeriod, setDatePeriod] = useState('all');
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [isSpinning, setIsSpinning] = useState(false);
 
   const keyInputRef = useRef(null);
+  const valueInputRef = useRef(null);
   const paginationRef = useRef(null);
+  const clickTimerRef = useRef(null);
+  const clickCountRef = useRef(0);
 
   const keyCountsQuery = useGetKeyCounts();
   const queryClient = new QueryClient();
 
-  const handleDoubleClick = () => {
-    if (filter.key) {
-      mutate();
-    }
+  const handleDoubleClick = (buttonValue) => {
+    // Set the key and value for the new entry - use buttonValue directly as the key
+    setFilter({ filter: buttonValue, numRecords: defaultNumRecords, key: buttonValue });
+    setValue('1');
+    
+    // Create a custom mutation call with the exact buttonValue as key
+    const customMutate = async () => {
+      let storeValue = '1'; // Always use '1' for double-click
+      
+      // Check if running as native app
+      if (Capacitor.isNativePlatform()) {
+        // Use mobile database with exact buttonValue
+        return await mobileDatabase.addEntry(buttonValue, storeValue);
+      } else {
+        // Use server API with exact buttonValue
+        const response = await fetch(`/store/${buttonValue}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ value: storeValue })
+        });
+        const data = await response.json();
+        return data;
+      }
+    };
+    
+    // Execute the custom mutation
+    customMutate().then((data) => {
+      console.log('Double-click save success:', data);
+      showToast(data.message);
+      // Clear the key after successful save
+      const newFilter = { filter: filter.filter, numRecords: filter.numRecords, key: '' };
+      setFilter(newFilter);
+      setValue('');
+      queryClient.invalidateQueries('keyValuePairs');
+      queryClient.invalidateQueries('keyCounts');
+      
+      // Refresh data immediately after save
+      getData(newFilter, pagination.page).then(() => {
+        console.log('Data refresh completed after double-click');
+      });
+    }).catch((error) => {
+      console.error('Double-click save error:', error);
+      showToast('An error occurred while saving the value', 'error');
+    });
   };
 
   const showToast = (message, type = 'success') => {
@@ -192,6 +308,50 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     }
   }, [keyCountsQuery.data]);
 
+  // Initial data loading effect for Android first-open issue
+  useEffect(() => {
+    const loadInitialData = async () => {
+      try {
+        // Only load initial data on Android and if we don't have data yet
+        if (Capacitor.isNativePlatform() && state.length === 0) {
+          console.log('Loading initial data for Android...');
+          
+          // Wait a bit for database to initialize
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+          // Try to get recent data with options that should work even if DB is still initializing
+          const options = {
+            limit: 10,
+            page: 1,
+            showAll: true // Get data without default date filtering
+          };
+          
+          const result = await mobileDatabase.getAllEntries(options);
+          
+          if (result && ((Array.isArray(result) && result.length > 0) || 
+                        (result.data && Array.isArray(result.data) && result.data.length > 0))) {
+            
+            const dataArray = Array.isArray(result) ? result : result.data;
+            console.log('Initial data loaded successfully:', dataArray.length, 'entries');
+            
+            setState(dataArray.slice(0, 10)); // Show first 10 entries
+            setPagination({
+              page: 1,
+              totalPages: result.pagination ? result.pagination.totalPages : 1,
+              total: result.pagination ? result.pagination.total : dataArray.length
+            });
+          } else {
+            console.log('No initial data found or database still initializing');
+          }
+        }
+      } catch (error) {
+        console.log('Initial data loading failed:', error);
+        // Don't show error to user, just log it
+      }
+    };
+    
+    loadInitialData();
+  }, [state.length]); // Run when state changes
 
   const getData = useCallback(async (filter, page = 1) => {
     let response;
@@ -211,7 +371,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       
       // Apply filtering if needed
       let filteredData = data;
-      if (filter && filter.filter && filter.filter.length) {
+      if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
         filteredData = data.filter(item => 
           item.key.toLowerCase().includes(filter.filter.toLowerCase())
         );
@@ -376,7 +536,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       params.append('dateTo', dateParams.to);
     }
     
-    if (filter && filter.filter && filter.filter.length) {
+    if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
       params.append('limit', filter.numRecords.toString());
       response = await fetch(`/store/search/${filter.filter}/${filter.numRecords}?${params.toString()}`);
     } else {
@@ -455,12 +615,6 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       // Refresh data immediately after save
       getData(newFilter, pagination.page).then(() => {
         console.log('Data refresh completed');
-        // Focus the key input field after successful save and data refresh
-        setTimeout(() => {
-          if (keyInputRef.current) {
-            keyInputRef.current.focus();
-          }
-        }, 100);
       });
     },
     onError: (error) => {
@@ -519,8 +673,59 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   };
 
   const handleStaticFilterClick = (value) => {
+    clickCountRef.current += 1;
+    
+    if (clickTimerRef.current) {
+      clearTimeout(clickTimerRef.current);
+    }
+    
+    clickTimerRef.current = setTimeout(() => {
+      if (clickCountRef.current === 1) {
+        // Single click - filter and focus value input
+        setPagination({ page: 1, totalPages: 1, total: 0 }); // Reset pagination
+        setFilter({ filter: value, numRecords: defaultNumRecords, key: value })
+        // Focus value input after selecting individual filter (square buttons)
+        setTimeout(() => {
+          if (valueInputRef.current) {
+            valueInputRef.current.focus();
+          }
+        }, 100);
+      } else if (clickCountRef.current === 2) {
+        // Double click - add entry with value "1" without focusing
+        handleDoubleClick(value);
+      }
+      
+      // Reset click count
+      clickCountRef.current = 0;
+    }, 300); // 300ms delay to detect double clicks
+  }
+
+  const handleGroupFilterClick = (value) => {
     setPagination({ page: 1, totalPages: 1, total: 0 }); // Reset pagination
     setFilter({ filter: value, numRecords: defaultNumRecords, key: value })
+    // No focus for group filters
+  }
+
+  const handleEmptyFilterClick = () => {
+    // Reset animation if it's already running
+    if (isSpinning) {
+      setIsSpinning(false);
+      // Use a tiny delay to ensure class is removed before adding it back
+      setTimeout(() => {
+        setIsSpinning(true);
+      }, 10);
+    } else {
+      setIsSpinning(true);
+    }
+    
+    // Reset filter to empty
+    setPagination({ page: 1, totalPages: 1, total: 0 });
+    setFilter({ filter: '', numRecords: defaultNumRecords, key: '' });
+    
+    // Stop spinning after animation completes
+    setTimeout(() => {
+      setIsSpinning(false);
+    }, 500); // Match the animation duration
   }
 
   const setFilterValue = (event) => {
@@ -706,7 +911,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           options.dateTo = dateParams.to;
         }
         
-        if (filter && filter.filter && filter.filter.length) {
+        if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
           // Use search function for filtered data
           const searchResult = await mobileDatabase.searchEntries(filter.filter, options);
           filteredData = searchResult.data || searchResult;
@@ -727,7 +932,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         }
         
         let response;
-        if (filter && filter.filter && filter.filter.length) {
+        if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
           response = await fetch(`/store/search/${filter.filter}/9999999?${params.toString()}`);
         } else {
           response = await fetch(`/store?${params.toString()}`);
@@ -944,12 +1149,12 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
             onChange={(event) => setFilter({...filter, key: event.target.value})} 
             onFocus={() => setIsKeyboardOpen(true)}
             onBlur={() => setIsKeyboardOpen(false)}
-            autoFocus 
           />
           <input 
             type="text" 
             placeholder="Value" 
             value={value} 
+            ref={valueInputRef}
             onChange={(event) => setValue(event.target.value)}
             onFocus={() => setIsKeyboardOpen(true)}
             onBlur={() => setIsKeyboardOpen(false)}
@@ -961,16 +1166,16 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       {/* Filter group buttons - 1 row */}
       {!isKeyboardOpen && (
         <div className='filter-button-container-group'>
-          <div className="filter-button filter-button-empty" key='empty' onClick={() => handleStaticFilterClick('')}></div>
+          <div className={`filter-button filter-button-empty ${isSpinning ? 'spinning' : ''}`} key='empty' onClick={handleEmptyFilterClick}></div>
           {groupFilterValues.map((value) => {
-            const isActive = filter && filter.filter && (
+            const isActive = filter && filter.filter && typeof filter.filter === 'string' && (
               filter.filter === value || 
               filter.filter.startsWith(value + ':')
             );
             return (
               <div className={`filter-button filter-button-group ${isActive ? 'active' : ''}`}
                 key={value}
-                onClick={() => handleStaticFilterClick(value)}>
+                onClick={() => handleGroupFilterClick(value)}>
                 {value}
               </div>
             )
@@ -984,7 +1189,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
         <div className='filter-button-container'>
           {filterValues.map((value, index) => {
             console.log(value, filter)
-            if (filter && filter.filter && filter.filter.length && !value.includes(filter.filter)) {
+            if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length && !value.includes(filter.filter)) {
               return null
             }
 
@@ -992,8 +1197,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
             return (
               <div className={`filter-button ${isActive ? 'active' : ''}`}
                 key={value}
-                onClick={() => handleStaticFilterClick(value)}
-                onDoubleClick={handleDoubleClick}>
+                onClick={() => handleStaticFilterClick(value)}>
                 {value}
               </div>
             )
