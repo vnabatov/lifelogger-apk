@@ -319,9 +319,9 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
           // Wait a bit for database to initialize
           await new Promise(resolve => setTimeout(resolve, 1000));
           
-          // Try to get recent data with options that should work even if DB is still initializing
+          // Try to get recent data with proper pagination (use default 50 records)
           const options = {
-            limit: 10,
+            limit: defaultNumRecords, // Use the default 50 records
             page: 1,
             showAll: true // Get data without default date filtering
           };
@@ -334,10 +334,10 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
             const dataArray = Array.isArray(result) ? result : result.data;
             console.log('Initial data loaded successfully:', dataArray.length, 'entries');
             
-            setState(dataArray.slice(0, 10)); // Show first 10 entries
+            setState(dataArray); // Show all entries from the result (up to defaultNumRecords)
             setPagination({
               page: 1,
-              totalPages: result.pagination ? result.pagination.totalPages : 1,
+              totalPages: result.pagination ? result.pagination.totalPages : Math.ceil(dataArray.length / defaultNumRecords),
               total: result.pagination ? result.pagination.total : dataArray.length
             });
           } else {
@@ -1013,7 +1013,7 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
             Previous
           </button>
           <span className="pagination-info">
-            Page {pagination.page} of {pagination.totalPages}
+            {pagination.page}&nbsp;/&nbsp;{pagination.totalPages}
           </span>
           <button 
             className="pagination-btn" 

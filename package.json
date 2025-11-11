@@ -5,9 +5,7 @@
   "scripts": {
     "bootstrap": "lerna bootstrap",
     "start": "lerna run start --stream",
-    "build:mobile": "bash build-mobile.sh",
-    "build:mobile:win": "build-mobile.bat",
-    "migrate": "cd backend && node migrate.js"
+    "build:apk": "bash build-apk.sh"
   },
   "devDependencies": {
     "lerna": "^6.4.1"
