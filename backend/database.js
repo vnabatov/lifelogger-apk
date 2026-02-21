@@ -1,259 +1,235 @@
-const { Low } = require('lowdb');
-const { JSONFile } = require('lowdb/node');
+const fs = require('fs');
 const path = require('path');
+const BetterSqlite3 = require('better-sqlite3');
 
-// Database file path - can be configured for different environments
-const dbPath = path.join(__dirname, 'data', 'keyvaluestore.json');
-
-// Default data structure
-const defaultData = {
-  keyValuePairs: []
-};
+// Database file path
+const dbPath = path.join(__dirname, 'data', 'keyvaluestore.db');
 
 class Database {
   constructor() {
-    this.adapter = new JSONFile(dbPath);
-    this.db = new Low(this.adapter, defaultData);
+    this.db = null;
     this.initialized = false;
+
+    // Prepared statements (cached after init)
+    this._stmts = {};
   }
 
   async init() {
     if (this.initialized) return;
-    
+
     // Create data directory if it doesn't exist
-    const fs = require('fs');
     const dataDir = path.dirname(dbPath);
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
 
-    await this.db.read();
-    
-    // Initialize with default data if file is empty
-    if (!this.db.data) {
-      this.db.data = defaultData;
-      await this.db.write();
-    }
-    
+    this.db = new BetterSqlite3(dbPath);
+
+    // Performance pragmas – safe for a single-writer app, big win on low-RAM boxes
+    this.db.pragma('journal_mode = WAL');
+    this.db.pragma('synchronous = NORMAL');
+    this.db.pragma('cache_size = -2000');   // 2 MB page cache
+    this.db.pragma('temp_store = MEMORY');
+
+    // Create table + indexes
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS kv_pairs (
+        id    INTEGER PRIMARY KEY AUTOINCREMENT,
+        date  TEXT    NOT NULL,
+        key   TEXT    NOT NULL,
+        value TEXT    NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_kv_key  ON kv_pairs (key);
+      CREATE INDEX IF NOT EXISTS idx_kv_date ON kv_pairs (date);
+    `);
+
+    // Pre-compile frequently used statements
+    this._stmts = {
+      insert:       this.db.prepare('INSERT INTO kv_pairs (date, key, value) VALUES (?, ?, ?)'),
+      deleteById:   this.db.prepare('DELETE FROM kv_pairs WHERE id = ?'),
+      getByKey:     this.db.prepare('SELECT * FROM kv_pairs WHERE key = ? ORDER BY date DESC'),
+      keyCounts:    this.db.prepare('SELECT key, COUNT(*) as count FROM kv_pairs GROUP BY key ORDER BY count DESC'),
+      exportAll:    this.db.prepare('SELECT * FROM kv_pairs ORDER BY date ASC'),
+    };
+
     this.initialized = true;
-    console.log('Database initialized at:', dbPath);
+    console.log('SQLite database initialized at:', dbPath);
   }
 
-  // Generate unique ID for new entries
-  generateId() {
-    const entries = this.db.data.keyValuePairs;
-    return entries.length > 0 ? Math.max(...entries.map(e => e.id || 0)) + 1 : 1;
-  }
-
+  // ---------------------------------------------------------------------------
   // Get all entries with pagination and date filtering
+  // ---------------------------------------------------------------------------
   async getAll(options = {}) {
     await this.init();
-    
-    const {
-      page = 1,
-      limit = 10,
-      showAll = false,
-      dateFrom,
-      dateTo
-    } = options;
 
-    let entries = [...this.db.data.keyValuePairs];
+    const { page = 1, limit = 10, showAll = false, dateFrom, dateTo } = options;
 
-    // Apply date filtering
-    if (!showAll) {
-      // Show only last month's data
-      const oneMonthAgo = new Date();
-      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-      entries = entries.filter(entry => new Date(entry.date) >= oneMonthAgo);
-    } else if (dateFrom || dateTo) {
-      entries = entries.filter(entry => {
-        const entryDate = new Date(entry.date);
-        const from = dateFrom ? new Date(dateFrom) : null;
-        const to = dateTo ? new Date(dateTo) : null;
-        
-        if (from && to) {
-          return entryDate >= from && entryDate <= to;
-        } else if (from) {
-          return entryDate >= from;
-        } else if (to) {
-          return entryDate <= to;
-        }
-        return true;
-      });
-    }
+    const { where, params } = this._buildDateFilter({ showAll, dateFrom, dateTo });
 
-    // Sort by date descending
-    entries.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    const total = entries.length;
+    const countRow = this.db.prepare(`SELECT COUNT(*) as total FROM kv_pairs ${where}`).get(...params);
+    const total = countRow.total;
     const totalPages = Math.ceil(total / limit);
 
-    // Apply pagination
     const offset = (page - 1) * limit;
-    const paginatedEntries = entries.slice(offset, offset + limit);
+    const rows = this.db
+      .prepare(`SELECT * FROM kv_pairs ${where} ORDER BY date DESC LIMIT ? OFFSET ?`)
+      .all(...params, limit, offset);
 
     return {
-      data: paginatedEntries,
+      data: rows,
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
         total,
-        totalPages
-      }
+        totalPages,
+      },
     };
   }
 
+  // ---------------------------------------------------------------------------
   // Search entries by key with pagination and date filtering
+  // ---------------------------------------------------------------------------
   async search(filter, options = {}) {
     await this.init();
-    
-    const {
-      numRecords = 50,
-      page = 1,
-      showAll = false,
-      dateFrom, 
-      dateTo
-    } = options;
 
-    let entries = [...this.db.data.keyValuePairs];
+    const { numRecords = 50, page = 1, showAll = false, dateFrom, dateTo } = options;
 
-    // Apply key filter
+    // Build key filter
+    let keyWhere = '';
+    const keyParams = [];
     if (filter) {
-      const searchTerm = filter.includes(':') ? filter : filter;
-      entries = entries.filter(entry => {
-        if (filter.includes(':')) {
-          return entry.key === searchTerm;
-        } else {
-          return entry.key.toLowerCase().includes(searchTerm.toLowerCase());
-        }
-      });
+      if (filter.includes(':')) {
+        keyWhere = 'key = ?';
+        keyParams.push(filter);
+      } else {
+        keyWhere = 'key LIKE ?';
+        keyParams.push(`%${filter}%`);     // case-insensitive by default in SQLite
+      }
     }
 
-    // Apply date filtering
-    if (!showAll) {
-      // Show only last month's data
-      const oneMonthAgo = new Date();
-      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-      entries = entries.filter(entry => new Date(entry.date) >= oneMonthAgo);
-    } else if (dateFrom || dateTo) {
-      entries = entries.filter(entry => {
-        const entryDate = new Date(entry.date);
-        const from = dateFrom ? new Date(dateFrom) : null;
-        const to = dateTo ? new Date(dateTo) : null;
-        
-        if (from && to) {
-          return entryDate >= from && entryDate <= to;
-        } else if (from) {
-          return entryDate >= from;
-        } else if (to) {
-          return entryDate <= to;
-        }
-        return true;
-      });
-    }
+    // Build date filter
+    const { where: dateWhere, params: dateParams } = this._buildDateFilter({ showAll, dateFrom, dateTo });
 
-    // Sort by date descending
-    entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+    // Combine
+    const conditions = [keyWhere, dateWhere.replace(/^WHERE /, '')].filter(Boolean);
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const params = [...keyParams, ...dateParams];
 
-    const total = entries.length;
+    const countRow = this.db.prepare(`SELECT COUNT(*) as total FROM kv_pairs ${where}`).get(...params);
+    const total = countRow.total;
     const totalPages = Math.ceil(total / numRecords);
 
-    // Apply pagination
     const offset = (page - 1) * numRecords;
-    const paginatedEntries = entries.slice(offset, offset + numRecords);
+    const rows = this.db
+      .prepare(`SELECT * FROM kv_pairs ${where} ORDER BY date DESC LIMIT ? OFFSET ?`)
+      .all(...params, numRecords, offset);
 
     return {
-      data: paginatedEntries,
+      data: rows,
       pagination: {
         page: parseInt(page),
         limit: parseInt(numRecords),
         total,
-        totalPages
-      }
+        totalPages,
+      },
     };
   }
 
+  // ---------------------------------------------------------------------------
   // Add new entry
+  // ---------------------------------------------------------------------------
   async add(key, value) {
     await this.init();
-    
-    const newEntry = {
-      id: this.generateId(),
-      date: new Date().toISOString(),
-      key: key,
-      value: value
-    };
 
-    this.db.data.keyValuePairs.push(newEntry);
-    await this.db.write();
-    
-    return newEntry;
+    const date = new Date().toISOString();
+    const info = this._stmts.insert.run(date, key, value);
+
+    return { id: info.lastInsertRowid, date, key, value };
   }
 
+  // ---------------------------------------------------------------------------
   // Get entry by key
+  // ---------------------------------------------------------------------------
   async getByKey(key) {
     await this.init();
-    
-    return this.db.data.keyValuePairs.filter(entry => entry.key === key);
+    return this._stmts.getByKey.all(key);
   }
 
+  // ---------------------------------------------------------------------------
   // Delete entry by ID
+  // ---------------------------------------------------------------------------
   async deleteById(id) {
     await this.init();
-    
-    const index = this.db.data.keyValuePairs.findIndex(entry => entry.id == id);
-    if (index === -1) {
-      return false;
-    }
-
-    this.db.data.keyValuePairs.splice(index, 1);
-    await this.db.write();
-    
-    return true;
+    const info = this._stmts.deleteById.run(id);
+    return info.changes > 0;
   }
 
-  // Get key counts for analytics
+  // ---------------------------------------------------------------------------
+  // Key counts for analytics
+  // ---------------------------------------------------------------------------
   async getKeyCounts() {
     await this.init();
-    
-    const keyCounts = {};
-    this.db.data.keyValuePairs.forEach(entry => {
-      keyCounts[entry.key] = (keyCounts[entry.key] || 0) + 1;
-    });
-
-    return Object.entries(keyCounts)
-      .map(([key, count]) => ({ key, count }))
-      .sort((a, b) => b.count - a.count);
+    return this._stmts.keyCounts.all();   // already sorted DESC
   }
 
+  // ---------------------------------------------------------------------------
   // Export all data
+  // ---------------------------------------------------------------------------
   async exportAll() {
     await this.init();
-    return this.db.data.keyValuePairs;
+    return this._stmts.exportAll.all();
   }
 
+  // ---------------------------------------------------------------------------
   // Import data (for migrations or backups)
+  // ---------------------------------------------------------------------------
   async importData(data) {
     await this.init();
-    
-    // Validate data structure
+
     if (!Array.isArray(data)) {
       throw new Error('Import data must be an array');
     }
 
-    // Add imported data with new IDs to avoid conflicts
-    data.forEach(entry => {
-      const newEntry = {
-        id: this.generateId(),
-        date: entry.date || new Date().toISOString(),
-        key: entry.key,
-        value: entry.value
-      };
-      this.db.data.keyValuePairs.push(newEntry);
+    const insertMany = this.db.transaction((rows) => {
+      for (const entry of rows) {
+        this._stmts.insert.run(
+          entry.date || new Date().toISOString(),
+          entry.key,
+          entry.value,
+        );
+      }
     });
 
-    await this.db.write();
+    insertMany(data);
     return data.length;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+  _buildDateFilter({ showAll = false, dateFrom, dateTo } = {}) {
+    const parts = [];
+    const params = [];
+
+    if (!showAll) {
+      // Default: last month only
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+      parts.push('date >= ?');
+      params.push(oneMonthAgo.toISOString());
+    } else if (dateFrom || dateTo) {
+      if (dateFrom) {
+        parts.push('date >= ?');
+        params.push(new Date(dateFrom).toISOString());
+      }
+      if (dateTo) {
+        parts.push('date <= ?');
+        params.push(new Date(dateTo).toISOString());
+      }
+    }
+
+    const where = parts.length ? `WHERE ${parts.join(' AND ')}` : '';
+    return { where, params };
   }
 }
 

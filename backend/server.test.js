@@ -1,7 +1,19 @@
 const request = require('supertest');
 const app = require('./server');
+const db = require('./database');
 
 describe('Server', () => {
+  beforeAll(async () => {
+    await db.init();
+    // Clear test data
+    db.db.exec('DELETE FROM kv_pairs');
+  });
+
+  afterAll(() => {
+    // Clean up
+    db.db.exec('DELETE FROM kv_pairs');
+  });
+
   it('should store a key-value pair', async () => {
     const response = await request(app)
       .post('/store/foo')

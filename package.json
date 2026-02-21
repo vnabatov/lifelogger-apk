@@ -2,20 +2,17 @@
   "name": "app",
   "version": "1.3.0",
   "description": "",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "ui"
+  ],
   "scripts": {
-    "bootstrap": "lerna bootstrap",
-    "start": "lerna run start --stream",
+    "start:backend": "npm run start --workspace=backend",
+    "start:ui": "npm run start --workspace=ui",
     "build:apk": "bash build-apk.sh"
   },
   "devDependencies": {
-    "lerna": "^6.4.1"
-  },
-  "dependencies": {
-    "chartjs-adapter-moment": "^1.0.1",
-    "cross-fetch": "^4.0.0",
-    "moment": "^2.29.4",
-    "node-fetch": "^2.7.0",
-    "react-chartjs-2": "^5.2.0",
-    "victory": "^36.6.10"
+    "concurrently": "^9.1.2"
   }
 }

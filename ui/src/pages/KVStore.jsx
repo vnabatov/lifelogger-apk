@@ -4,8 +4,6 @@ import Chart from 'chart.js/auto';
 import { Line } from "react-chartjs-2";
 import 'chartjs-adapter-moment';
 import moment from 'moment';
-import { Capacitor } from '@capacitor/core';
-import { mobileDatabase } from '../services/mobileDatabase';
 
 import './KeyValueForm.css';
 const chartOptions = {
@@ -73,110 +71,27 @@ const chartOptions = {
 }
 export const useGetWithFilter = (filter) => {
   return useQuery('keyValuePairs', async () => {
-    // Check if running as native app
-    if (Capacitor.isNativePlatform()) {
-      // Add retry logic for mobile database initialization
-      let retries = 3;
-      let delay = 500; // Start with 500ms delay
-      
-      while (retries > 0) {
-        try {
-          // Use mobile database
-          const data = await mobileDatabase.getAllEntries();
-          
-          // If we get data, return it
-          if (data && (Array.isArray(data) || (data.data && Array.isArray(data.data)))) {
-            return data;
-          } else {
-            throw new Error('Database not ready or returned invalid data');
-          }
-        } catch (error) {
-          console.log(`GetWithFilter query attempt failed, ${retries - 1} retries left:`, error);
-          retries--;
-          
-          if (retries === 0) {
-            // Last attempt failed, return empty array
-            console.log('GetWithFilter query failed after all retries, returning empty array');
-            return [];
-          }
-          
-          // Wait before retrying
-          const currentDelay = delay;
-          await new Promise(resolve => setTimeout(resolve, currentDelay));
-          delay *= 2; // Double the delay for next retry
-        }
-      }
-    } else {
-      // Use server API
-      const response = await fetch('/store');
-      const data = await response.json();
-      return data;
-    }
+    const response = await fetch('/store');
+    const data = await response.json();
+    return data;
   }, {
-    // Add query options for better retry behavior
     retry: 3,
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
-    staleTime: 30000, // Cache for 30 seconds
-    cacheTime: 60000, // Keep in cache for 1 minute
+    staleTime: 30000,
+    cacheTime: 60000,
   });
 };
 
 export const useGetKeyCounts = () => {
   return useQuery('keyCounts', async () => {
-    // Check if running as native app
-    if (Capacitor.isNativePlatform()) {
-      // Add retry logic for mobile database initialization
-      let retries = 3;
-      let delay = 500; // Start with 500ms delay
-      
-      while (retries > 0) {
-        try {
-          // Use mobile database to get all entries and count keys
-          const data = await mobileDatabase.getAllEntries();
-          
-          // If we get data, proceed with counting
-          if (data && Array.isArray(data)) {
-            const keyCounts = {};
-            
-            data.forEach(entry => {
-              if (entry && entry.key) {
-                keyCounts[entry.key] = (keyCounts[entry.key] || 0) + 1;
-              }
-            });
-            
-            // Convert to array format expected by the component
-            return Object.entries(keyCounts).map(([key, count]) => ({ key, count }));
-          } else {
-            throw new Error('Database not ready or returned invalid data');
-          }
-        } catch (error) {
-          console.log(`KeyCounts query attempt failed, ${retries - 1} retries left:`, error);
-          retries--;
-          
-          if (retries === 0) {
-            // Last attempt failed, return empty array
-            console.log('KeyCounts query failed after all retries, returning empty array');
-            return [];
-          }
-          
-          // Wait before retrying
-          const currentDelay = delay;
-          await new Promise(resolve => setTimeout(resolve, currentDelay));
-          delay *= 2; // Double the delay for next retry
-        }
-      }
-    } else {
-      // Use server API
-      const response = await fetch('/keys/count');
-      const data = await response.json();
-      return data.keyCounts;
-    }
+    const response = await fetch('/keys/count');
+    const data = await response.json();
+    return data.keyCounts;
   }, {
-    // Add query options for better retry behavior
     retry: 3,
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
-    staleTime: 30000, // Cache for 30 seconds
-    cacheTime: 60000, // Keep in cache for 1 minute
+    staleTime: 30000,
+    cacheTime: 60000,
   });
 };
 
@@ -228,22 +143,15 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     const customMutate = async () => {
       let storeValue = '1'; // Always use '1' for double-click
       
-      // Check if running as native app
-      if (Capacitor.isNativePlatform()) {
-        // Use mobile database with exact buttonValue
-        return await mobileDatabase.addEntry(buttonValue, storeValue);
-      } else {
-        // Use server API with exact buttonValue
-        const response = await fetch(`/store/${buttonValue}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ value: storeValue })
-        });
-        const data = await response.json();
-        return data;
-      }
+      const response = await fetch(`/store/${buttonValue}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ value: storeValue })
+      });
+      const data = await response.json();
+      return data;
     };
     
     // Execute the custom mutation
@@ -308,173 +216,11 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     }
   }, [keyCountsQuery.data]);
 
-  // Initial data loading effect for Android first-open issue
-  useEffect(() => {
-    const loadInitialData = async () => {
-      try {
-        // Only load initial data on Android and if we don't have data yet
-        if (Capacitor.isNativePlatform() && state.length === 0) {
-          console.log('Loading initial data for Android...');
-          
-          // Wait a bit for database to initialize
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // Try to get recent data with proper pagination (use default 50 records)
-          const options = {
-            limit: defaultNumRecords, // Use the default 50 records
-            page: 1,
-            showAll: true // Get data without default date filtering
-          };
-          
-          const result = await mobileDatabase.getAllEntries(options);
-          
-          if (result && ((Array.isArray(result) && result.length > 0) || 
-                        (result.data && Array.isArray(result.data) && result.data.length > 0))) {
-            
-            const dataArray = Array.isArray(result) ? result : result.data;
-            console.log('Initial data loaded successfully:', dataArray.length, 'entries');
-            
-            setState(dataArray); // Show all entries from the result (up to defaultNumRecords)
-            setPagination({
-              page: 1,
-              totalPages: result.pagination ? result.pagination.totalPages : Math.ceil(dataArray.length / defaultNumRecords),
-              total: result.pagination ? result.pagination.total : dataArray.length
-            });
-          } else {
-            console.log('No initial data found or database still initializing');
-          }
-        }
-      } catch (error) {
-        console.log('Initial data loading failed:', error);
-        // Don't show error to user, just log it
-      }
-    };
-    
-    loadInitialData();
-  }, [state.length]); // Run when state changes
-
   const getData = useCallback(async (filter, page = 1) => {
     let response;
     const showAllParam = 'true'; // Always show all data
     
-    // Check if running as native app
-    if (Capacitor.isNativePlatform()) {
-      // Use mobile database - for now get all entries
-      const data = await mobileDatabase.getAllEntries();
-      
-      console.log('Mobile getData called:', {
-        totalEntries: data.length,
-        filter: filter,
-        datePeriod: datePeriod,
-        page: page
-      });
-      
-      // Apply filtering if needed
-      let filteredData = data;
-      if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
-        filteredData = data.filter(item => 
-          item.key.toLowerCase().includes(filter.filter.toLowerCase())
-        );
-        console.log('Applied filter.filter:', filter.filter, 'resulted in:', filteredData.length, 'entries');
-      }
-      
-      // Apply specific key filter if provided (but only if it's different from the main filter)
-      if (filter && filter.key && filter.key.length && filter.key !== filter.filter) {
-        filteredData = filteredData.filter(item => 
-          item.key.toLowerCase().includes(filter.key.toLowerCase())
-        );
-        console.log('Applied filter.key:', filter.key, 'resulted in:', filteredData.length, 'entries');
-      }
-      
-      // Apply date filtering if needed
-      if (datePeriod !== 'all') {
-        const now = new Date();
-        const todayString = now.toISOString().split('T')[0];
-        
-        let dateFilter = null;
-        switch (datePeriod) {
-          case 'today':
-            dateFilter = (item) => item.date.startsWith(todayString);
-            break;
-          case 'week':
-            const weekAgo = new Date(now);
-            weekAgo.setDate(weekAgo.getDate() - 7);
-            dateFilter = (item) => new Date(item.date) >= weekAgo;
-            break;
-          case 'month':
-            const monthAgo = new Date(now);
-            monthAgo.setMonth(monthAgo.getMonth() - 1);
-            dateFilter = (item) => new Date(item.date) >= monthAgo;
-            break;
-          case 'custom':
-            if (dateRange.from && dateRange.to) {
-              dateFilter = (item) => {
-                const itemDate = item.date.split('T')[0];
-                return itemDate >= dateRange.from && itemDate <= dateRange.to;
-              };
-            }
-            break;
-          default:
-            // 'all' case - no date filtering
-            dateFilter = null;
-            break;
-        }
-        
-        if (dateFilter) {
-          filteredData = filteredData.filter(dateFilter);
-        }
-      }
-      
-      // Sort by date (newest first)
-      filteredData.sort((a, b) => new Date(b.date) - new Date(a.date));
-      
-      // Apply pagination
-      const startIndex = (page - 1) * filter.numRecords;
-      const endIndex = startIndex + filter.numRecords;
-      const paginatedData = filteredData.slice(startIndex, endIndex);
-      
-      const paginationInfo = {
-        page: page,
-        totalPages: Math.ceil(filteredData.length / filter.numRecords),
-        total: filteredData.length
-      };
-      
-      console.log('Mobile data loaded:', {
-        totalEntries: data.length,
-        filteredEntries: filteredData.length,
-        paginatedEntries: paginatedData.length,
-        filter: filter,
-        datePeriod: datePeriod
-      });
-      
-      if (paginatedData && paginatedData.length) {
-        const labels = paginatedData.map((d) => (d.date)).reverse();
-        const values = paginatedData.map((d) => !parseFloat(d.value) ? 1:d.value).reverse();
-
-        setState(paginatedData);
-        setPagination(paginationInfo);
-        setChartData({
-          labels: labels,
-          datasets: [
-            {
-              label: filter.key,
-              backgroundColor: 'rgba(255, 99, 132, 0.2)',
-              borderColor: 'rgba(255, 99, 132, 1)',
-              borderWidth: 1,
-              data: values
-            }
-          ]
-        });
-      } else {
-        setState([]);
-        setPagination({ page: 1, totalPages: 1, total: 0 });
-        setChartData({ labels: [], datasets: [] });
-      }
-      return;
-    }
-    
-    // Original server-based logic for browser
-    const now = new Date();
+      const now = new Date();
     const todayString = now.getFullYear() + '-' + 
                        String(now.getMonth() + 1).padStart(2, '0') + '-' + 
                        String(now.getDate()).padStart(2, '0');
@@ -584,22 +330,15 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       storeValue = "1"
     }
     
-    // Check if running as native app
-    if (Capacitor.isNativePlatform()) {
-      // Use mobile database
-      return await mobileDatabase.addEntry(filter.key, storeValue);
-    } else {
-      // Use server API
-      const response = await fetch(`/store/${filter.key}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ value: storeValue })
-      });
-      const data = await response.json();
-      return data;
-    }
+    const response = await fetch(`/store/${filter.key}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ value: storeValue })
+    });
+    const data = await response.json();
+    return data;
   }, {
     onSuccess: (data) => {
       console.log('Save success:', data);
@@ -626,26 +365,18 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
   const { mutate: deleteMutate } = useMutation(async (recordToDelete) => {
     console.log('Deleting record:', recordToDelete);
     
-    // Check if running as native app
-    if (Capacitor.isNativePlatform()) {
-      // Use mobile database
-      const result = await mobileDatabase.deleteEntry(recordToDelete.id);
-      return { ...result, deletedId: recordToDelete.id };
-    } else {
-      // Use server API
-      const url = `/store/${recordToDelete.id}`;
-      console.log('DELETE URL:', url);
-      
-      const response = await fetch(url, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      const data = await response.json();
-      console.log('DELETE response:', data);
-      return { ...data, deletedId: recordToDelete.id };
-    }
+    const url = `/store/${recordToDelete.id}`;
+    console.log('DELETE URL:', url);
+    
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    const data = await response.json();
+    console.log('DELETE response:', data);
+    return { ...data, deletedId: recordToDelete.id };
   }, {
     onSuccess: (data) => {
       showToast(data.message);
@@ -803,24 +534,15 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
     try {
       showToast('Exporting all data...', 'info');
       
-      let allData;
+      let params = new URLSearchParams();
+      params.append('limit', '9999999');
+      params.append('showAll', 'true');
       
-      if (Capacitor.isNativePlatform()) {
-        // Use mobile database for native apps
-        allData = await mobileDatabase.exportAll();
-      } else {
-        // Export ALL data - ignore all filters, date filters, and search terms
-        let params = new URLSearchParams();
-        params.append('limit', '9999999'); // Get all records
-        params.append('showAll', 'true'); // This tells backend to ignore default 1-month filter
-        
-        // Always use the base endpoint to get ALL data regardless of any filters
-        const url = `/store?${params.toString()}`;
-        
-        const response = await fetch(url);
-        const responseData = await response.json();
-        allData = responseData.data || responseData;
-      }
+      const url = `/store?${params.toString()}`;
+      
+      const response = await fetch(url);
+      const responseData = await response.json();
+      const allData = responseData.data || responseData;
       
       if (allData && allData.length) {
         const filename = `lifelogger_all_data_${new Date().toISOString().split('T')[0]}.csv`;
@@ -899,48 +621,24 @@ export function KeyValueForm({ dataPredefined = null, onSubmitTest = null }) {
       
       let filteredData;
       
-      if (Capacitor.isNativePlatform()) {
-        // Use mobile database for native apps
-        let options = {
-          limit: 9999999,
-          showAll: true
-        };
-        
-        if (dateParams) {
-          options.dateFrom = dateParams.from;
-          options.dateTo = dateParams.to;
-        }
-        
-        if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
-          // Use search function for filtered data
-          const searchResult = await mobileDatabase.searchEntries(filter.filter, options);
-          filteredData = searchResult.data || searchResult;
-        } else {
-          // Use getAllEntries for unfiltered data
-          const result = await mobileDatabase.getAllEntries(options);
-          filteredData = result.data || result;
-        }
-      } else {
-        // Browser mode - use fetch API
-        let params = new URLSearchParams();
-        params.append('limit', '9999999'); // Get all records
-        params.append('showAll', 'true');
-        
-        if (dateParams) {
-          params.append('dateFrom', dateParams.from);
-          params.append('dateTo', dateParams.to);
-        }
-        
-        let response;
-        if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
-          response = await fetch(`/store/search/${filter.filter}/9999999?${params.toString()}`);
-        } else {
-          response = await fetch(`/store?${params.toString()}`);
-        }
-        
-        const responseData = await response.json();
-        filteredData = responseData.data || responseData;
+      let params = new URLSearchParams();
+      params.append('limit', '9999999');
+      params.append('showAll', 'true');
+      
+      if (dateParams) {
+        params.append('dateFrom', dateParams.from);
+        params.append('dateTo', dateParams.to);
       }
+      
+      let response;
+      if (filter && filter.filter && typeof filter.filter === 'string' && filter.filter.length) {
+        response = await fetch(`/store/search/${filter.filter}/9999999?${params.toString()}`);
+      } else {
+        response = await fetch(`/store?${params.toString()}`);
+      }
+      
+      const responseData = await response.json();
+      filteredData = responseData.data || responseData;
       
       if (filteredData && filteredData.length) {
         const periodLabel = datePeriod === 'all' ? 'all' : datePeriod;

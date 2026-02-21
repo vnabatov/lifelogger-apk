@@ -32,24 +32,20 @@
     "eslint-plugin-json": "^3.1.0",
     "http-proxy-middleware": "^2.0.6",
     "js-cookie": "^3.0.1",
-    "jsonresume-theme-even": "^0.18.1",
-    "jsonresume-theme-lowmess": "^0.0.11",
-    "jsonresume-theme-onepage": "^0.0.3",
-    "jsonresume-theme-spartan": "^0.3.0",
     "lodash": "^4.17.21",
     "moment": "^2.29.4",
     "react": "^18.2.0",
     "react-chartjs-2": "^5.2.0",
     "react-dom": "^18.2.0",
     "react-hook-form": "^7.42.1",
-    "react-query": "^3.39.3",
+    "react-query": "^3.10.0",
     "react-redux": "^8.0.5",
     "react-router-dom": "^6.8.0",
     "react-scripts": "^5.0.1",
     "react-toastify": "^9.1.1",
     "sass": "^1.57.1",
     "web-vitals": "^3.1.1",
-    "webpack-dev-server": "^4.13.3",
+    "webpack-dev-server": "^5.2.3",
     "yargs": "^17.6.2",
     "zod": "^3.20.2"
   },
@@ -87,7 +83,7 @@
     ]
   },
   "devDependencies": {
-    "@capacitor/cli": "^5.5.1"
+    "@capacitor/cli": "^8.1.0"
   },
   "proxy": "http://localhost:3001"
 }
